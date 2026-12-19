@@ -1,0 +1,561 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Syne", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-sans: "Inter Tight", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-obsidian: #05070c;
+  --color-alabaster: #f4f6fb;
+  --color-muted: #8994ab;
+  --color-cobalt: #3b82f6;
+  --color-sky-scan: #38bdf8;
+  --color-photon-cyan: #22d3ee;
+  --color-emerald-flow: #10b981;
+  --color-amber-warn: #f59e0b;
+  --color-crimson-fire: #ff3b30;
+}
+
+:root {
+  color-scheme: dark;
+
+  --bg-canvas: #05070c;
+  --bg-elevated: #0b0f19;
+  --hairline: rgba(248, 250, 252, 0.11);
+  --hairline-strong: rgba(248, 250, 252, 0.24);
+  --text-primary: #f4f6fb;
+  --text-secondary: #8994ab;
+  --accent-scan: #38bdf8;
+  --accent-blue: #3b82f6;
+  --accent-cyan: #22d3ee;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-crimson: #ff3b30;
+
+  --font-display: "Syne", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-body: "Inter Tight", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --nav-height: 68px;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Registered custom properties for native indeterminate spinner */
+@property --arc-start {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --arc-end {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --progress-dash-animation {
+  syntax: "*";
+  inherits: false;
+  initial-value: , rivox-progress-dash 2.8s ease-in-out infinite;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Lenis smooth scroll hygiene */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  line-height: 1.55;
+  overflow-x: clip;
+}
+
+/* Custom cursor enabled only on pointer-fine desktop devices when not reduced motion */
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body.has-tactical-cursor,
+  body.has-tactical-cursor a,
+  body.has-tactical-cursor button,
+  body.has-tactical-cursor [role="button"] {
+    cursor: none;
+  }
+}
+
+/* Subtle procedural SVG film-grain overlay (pointer-events: none) */
+.film-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.036;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+/* Editorial typography helpers */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.04em;
+  line-height: 0.94;
+}
+
+.font-serif-accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Borderless directional edge scrims ONLY for text readability — zero glass boxes */
+@layer components {
+  .edge-scrim-left {
+    background: linear-gradient(
+      90deg,
+      rgba(5, 7, 12, 0.88) 0%,
+      rgba(5, 7, 12, 0.62) 60%,
+      rgba(5, 7, 12, 0) 100%
+    );
+  }
+
+  .edge-scrim-right {
+    background: linear-gradient(
+      270deg,
+      rgba(5, 7, 12, 0.90) 0%,
+      rgba(5, 7, 12, 0.64) 62%,
+      rgba(5, 7, 12, 0) 100%
+    );
+  }
+
+  .edge-scrim-bottom {
+    background: linear-gradient(
+      0deg,
+      rgba(5, 7, 12, 0.94) 0%,
+      rgba(5, 7, 12, 0.72) 55%,
+      rgba(5, 7, 12, 0) 100%
+    );
+  }
+
+  .hairline-t {
+    border-top: 1px solid var(--hairline);
+  }
+
+  .hairline-b {
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .hairline-l {
+    border-left: 1px solid var(--hairline);
+  }
+
+  .hairline-r {
+    border-right: 1px solid var(--hairline);
+  }
+
+  /* Crisp Swiss architectural action triggers with sweep fill hover */
+  .swiss-btn {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border-radius: 9999px;
+    transition: color 0.28s var(--ease-expo), border-color 0.28s var(--ease-expo);
+  }
+
+  .swiss-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    transform: translateY(101%);
+    transition: transform 0.36s var(--ease-expo);
+  }
+
+  .swiss-btn:hover::before,
+  .swiss-btn:focus-visible::before {
+    transform: translateY(0);
+  }
+
+  .swiss-btn > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .swiss-btn-primary {
+    background-color: var(--text-primary);
+    color: var(--bg-canvas);
+    border: 1px solid var(--text-primary);
+  }
+
+  .swiss-btn-primary::before {
+    background-color: var(--accent-scan);
+  }
+
+  .swiss-btn-primary:hover,
+  .swiss-btn-primary:focus-visible {
+    border-color: var(--accent-scan);
+    color: var(--bg-canvas);
+  }
+
+  .swiss-btn-ghost {
+    background-color: rgba(5, 7, 12, 0.35);
+    color: var(--text-primary);
+    border: 1px solid var(--hairline-strong);
+  }
+
+  .swiss-btn-ghost::before {
+    background-color: rgba(244, 246, 251, 0.96);
+  }
+
+  .swiss-btn-ghost:hover,
+  .swiss-btn-ghost:focus-visible {
+    color: var(--bg-canvas);
+    border-color: var(--text-primary);
+  }
+
+  /* Sparse hairline input for NL search & auth */
+  .swiss-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0.65rem 0.25rem;
+    font: inherit;
+    font-size: max(1rem, 1em);
+    color: var(--text-primary);
+    background-color: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--hairline-strong);
+    border-radius: 0;
+    transition: border-color 0.2s ease;
+  }
+
+  .swiss-input::placeholder {
+    color: #5c677d;
+  }
+
+  .swiss-input:hover {
+    border-bottom-color: rgba(244, 246, 251, 0.55);
+  }
+
+  .swiss-input:focus {
+    outline: none;
+    border-bottom-color: var(--accent-scan);
+  }
+
+  .swiss-input[aria-invalid="true"] {
+    border-bottom-color: var(--accent-crimson);
+  }
+
+  .blueprint-backdrop {
+    background-color: var(--bg-canvas);
+    background-image:
+      linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+}
+
+/* High-contrast accessible focus ring */
+:where(a:any-link, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--accent-scan);
+  outline-offset: 4px;
+}
+
+section[tabindex="-1"]:focus,
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 150;
+  padding: 10px 16px;
+  background-color: var(--accent-scan);
+  color: var(--bg-canvas);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+/* Scrollspy native CSS progressive enhancement */
+.rivox-rail-nav {
+  scroll-target-group: auto;
+}
+
+.rivox-rail-link:is(:target-current, .target-current) {
+  color: var(--text-primary);
+}
+
+.rivox-rail-link:is(:target-current, .target-current) .rail-pip {
+  background-color: var(--accent-scan);
+  border-color: var(--accent-scan);
+  transform: scale(1.2);
+}
+
+/* Native modal <dialog> styling — stark Swiss Obsidian, zero rounded blur blob */
+dialog.rivox-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(94vw, 520px);
+  max-height: min(92svh, 780px);
+  background-color: #070a12;
+  color: var(--text-primary);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 2px;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.24s var(--ease-expo),
+    transform 0.24s var(--ease-expo),
+    display 0.24s allow-discrete,
+    overlay 0.24s allow-discrete;
+}
+
+dialog.rivox-dialog[open] {
+  display: block;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@starting-style {
+  dialog.rivox-dialog[open] {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+dialog.rivox-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.rivox-dialog::backdrop {
+  background-color: rgba(3, 5, 9, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition:
+    opacity 0.24s ease-out,
+    display 0.24s allow-discrete,
+    overlay 0.24s allow-discrete;
+}
+
+dialog.rivox-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog.rivox-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.rivox-dialog,
+  dialog.rivox-dialog::backdrop {
+    transition-duration: 0.08s;
+    transform: none;
+  }
+  .swiss-btn::before {
+    transition-duration: 0.01s;
+  }
+}
+
+/* Native <progress> indeterminate spinner */
+progress.rivox-spinner:indeterminate::-webkit-progress-bar,
+progress.rivox-spinner:indeterminate::-webkit-progress-value,
+progress.rivox-spinner:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.rivox-spinner:indeterminate {
+  --_from: calc(90deg + var(--arc-start, 0deg));
+  --_to: calc(90deg + var(--arc-end, 158deg));
+  --size: 16px;
+  --thickness: 2px;
+  --spinner-color: currentColor;
+  --track-color: rgba(137, 148, 171, 0.22);
+  --_used-duration: 1.05s;
+
+  display: inline-block;
+  flex-shrink: 0;
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  appearance: none;
+  background: conic-gradient(
+      from var(--_from),
+      var(--spinner-color) calc(var(--_to) - var(--_from)),
+      transparent 0
+    )
+    var(--track-color);
+  animation:
+    rivox-spin var(--_used-duration) linear infinite
+    var(--progress-dash-animation, );
+}
+
+@supports (background-clip: border-area) {
+  progress.rivox-spinner:indeterminate {
+    background-clip: border-area;
+    border: var(--thickness) solid transparent;
+    background-origin: border-box;
+  }
+}
+
+@supports not (background-clip: border-area) {
+  progress.rivox-spinner:indeterminate {
+    --clip-boundary: calc(100% - var(--thickness));
+    mask-image: radial-gradient(
+      farthest-side,
+      transparent var(--clip-boundary),
+      black var(--clip-boundary)
+    );
+    -webkit-mask-image: radial-gradient(
+      farthest-side,
+      transparent var(--clip-boundary),
+      black var(--clip-boundary)
+    );
+    border: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  progress.rivox-spinner:indeterminate {
+    forced-color-adjust: none;
+    --spinner-color: CanvasText;
+    --track-color: Canvas;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.rivox-spinner:indeterminate {
+    --_used-duration: 6s;
+    --progress-dash-animation: ;
+    --arc-end: 158deg;
+  }
+}
+
+@keyframes rivox-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes rivox-progress-dash {
+  from {
+    --arc-start: 0deg;
+    --arc-end: 8deg;
+  }
+  50% {
+    --arc-start: 96deg;
+    --arc-end: 350deg;
+  }
+  to {
+    --arc-start: 360deg;
+    --arc-end: 368deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-pulse {
+    animation: rivox-soft-pulse 2.2s ease-in-out infinite;
+  }
+  .telemetry-dash {
+    animation: rivox-dash-flow 1.8s linear infinite;
+  }
+}
+
+@keyframes rivox-soft-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes rivox-dash-flow {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Mobile coarse-pointer tap size guarantee */
+@media (pointer: coarse) {
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(244, 246, 251, 0.16);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.5);
+}
