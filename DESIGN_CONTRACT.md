@@ -1,54 +1,32 @@
-# RIVOX 2.0 — Design Direction Contract (v2 · Particle-Physics Editorial Overhaul)
+# RIVOX 2.0 — Design Direction Contract (v3 · 6-Camera Mall & Optical Polish)
 
-> Locked before overhaul implementation. Every shader, kinetic primitive, hairline layout, copy line, and verification check builds strictly against these constraints.
+> Final locked contract aligning `WebsiteV1` 1-to-1 with RIVOX 2.0's indoor mall target deployment, optical post-processing bloom, adaptive framerate protection, opt-in Web Audio, and zero-warning Vercel production hygiene.
 
-## 1. Visual Philosophy & Aesthetic
-**Swiss Architectural Editorial + Interactive GPU WebGL Lab** (inspired by Awwwards SOTD spatial hardware launches, Lusion, Active Theory, and React Bits kinetic micro-interactions).
+## 1. Visual Aesthetic & Prohibitions
+**Swiss Architectural Editorial + Interactive GPU WebGL Lab**
+- Deep obsidian `#05070c`, alabaster ink `#f4f6fb`, muted grey `#8994ab`, `1px` full-bleed hairlines (`rgba(248, 250, 252, 0.11)`), procedural film grain (`0.036`), and borderless directional scrims.
+- Typography: **`Syne`** display + **`Instrument Serif`** italic accent + **`Inter Tight`** body + **`JetBrains Mono`** telemetry.
+- **Strictly Forbidden:** Glass cards/boxes, purple/pink ambient gradients, Team/Contributors section, weapon-detection mentions, external CDN Spline/Rive/Lottie/audio fetches, and unverified claims of certified autonomous life-safety actuation.
 
-### Strictly Eliminated ("Anti-AI-Slop")
-- **NO** floating rounded glass boxes/cards (`.editorial-panel`, blurred cards, nested stat containers).
-- **NO** static boxed buttons or flat hover states — every primary/secondary control uses spring-damped `MagneticButton` attraction and crisp border/fill sweeps.
-- **NO** purple/pink ambient gradients, glowing blurred orbs, Team/Contributors section, or excluded detection mentions (threat scope is strictly **Fire/Smoke** and **Violence/Fight** only).
-- **NO** external CDN Spline/Rive/Lottie fetches that could 404 offline; 100% self-contained GLSL particle physics + local kinetic motion + documented `OptionalExternalSceneSlot`.
+## 2. Real RIVOX 2.0 Spatial Topology (`18m × 11m` Indoor Mall Concourse)
+Shared single source of truth (`src/scene/canonicalBuilding.ts` + `src/scene/evacuationGraph.ts`):
+- **6 Zones:** `CENTRAL CONCOURSE` (vaulted skylight atrium), `FOOD COURT`, `WEST RETAIL`, `EAST RETAIL`, `SERVICE CORRIDOR`, `SECURITY HUB`.
+- **3 Tagged Exits:** `MAIN EXIT` (South), `NORTH EXIT` (North), `EAST EXIT` (East).
+- **6 Physical CCTV Cameras (`CAM-01` → `CAM-06`):** Maps 1-to-1 onto Act 05 `Standalone (6+0)` and `Distributed (3+3)` splits (`Node 01: CAM-01..03`, `Node 02: CAM-04..06`).
+- **Multi-Hazard Deterministic Routing:** Simultaneous toggles across `FOOD COURT`, `EAST RETAIL`, `SERVICE CORRIDOR`, and `NORTH EXIT APPROACH` plus `Reset`, dynamically splitting the 6,000-particle fire emitter pool and redirecting 5,000 emerald Dijkstra particles. If all 3 exits are compromised, escalates crisply to **`NO SAFE EXIT ROUTE — ESCALATE SHELTER-IN-PLACE`**.
 
-## 2. Purpose & Audience
-Explain **RIVOX 2.0** end-to-end in under 90 seconds to technical evaluators, B.Tech jury panels, and security operations stakeholders:
-1. 2D Floor Plan → OCR tag capture & text erasure → `2×2 Tiled Ultra` → 90° Manhattan **Canonical Building JSON**
-2. Extruded **3D LiDAR Twin** & **MediaMTX single-stream 720p @ 15 FPS** 3-branch fan-out
-3. **Cascaded 4-Model Threat AI** (`Fire/Smoke` 2-stage & `Violence/Fight` 3-stage, `1 FP16 CUDA Process`, `~3.3–4.2 GB VRAM`)
-4. **Live Fire Particle Convection & Deterministic Dijkstra Evacuation Routing** (`evacuationGraph.ts`)
-5. **Grounded Natural-Language Investigation** (strict JSON filter + empty/ambiguous guardrail) & **Dual-Laptop Cat6 LAN Failover** (`10s` heartbeat)
-6. Role-gated **Operator Login** & decoupled **2D-First Tactical Twin Sandbox**
+## 3. WebGL Optical Depth, Bloom & Adaptive FPS Watchdog
+- **Selective Bloom:** `EffectComposer` + `RenderPass` + `UnrealBloomPass` (`threshold: 0.72`, `strength: 0.34`, `radius: 0.42`) with full `<StrictMode>`-safe disposal.
+- **Optical Distance Attenuation:** Fragment-shader depth fade for dimensional near/far particle hierarchy.
+- **Adaptive FPS Watchdog:** After 2.0s settle, if rolling FPS drops below `35` for 2 consecutive seconds, cleanly disables `UnrealBloomPass` and halves particle draw counts via `geometry.setDrawRange(...)`.
+- **Reduced Motion:** Bypasses preloader, bloom, curl-noise turbulence, and cursor vortex cleanly.
 
-## 3. Typography & Signal Tokens (`src/styles/tokens.css`)
-- **Canvas:** `#05070c` (Deep Obsidian — maximized contrast for additive GLSL bokeh particles)
-- **Alabaster Ink:** `#f4f6fb`
-- **Muted Technical Grey:** `#8994ab` (tuned >= 5.5:1 WCAG AA contrast on `#05070c`)
-- **Hairline Rule:** `rgba(248, 250, 252, 0.10)` (full-bleed 1px Swiss grid rules)
-- **Display Font:** `Syne` (`clamp(2.85rem, 6.4vw, 6.4rem)`, tracking `-0.04em`, leading `0.94`)
-- **Editorial Accent Font:** `Instrument Serif` italic
-- **Body / Controls:** `Inter Tight`
-- **Telemetry / Indices / Live Coordinates:** `JetBrains Mono`
-- **Signal Accents (strictly semantic on particles, active dots & hairlines):**
-  - Scan / Blueprint Cobalt: `#38bdf8` / `#3b82f6`
-  - Sensor / Photon Cyan: `#22d3ee`
-  - Safe Dijkstra Emerald: `#10b981`
-  - Door / Warning Amber: `#f59e0b`
-  - Active Fire / Threat Crimson: `#ff3b30`
+## 4. Pacing, Preloader & Opt-In Audio
+- **0.8s Boot Preloader (`BootPreloader.tsx`):** Obsidian curtain with `RIVOX 2.0 // COMPILING SPATIAL SHADERS` + `00 → 100%` + `1px` cobalt hairline (bypasses instantly under `prefers-reduced-motion`).
+- **Sticky Desktop Scrollytelling:** Acts `01` and `04` pin on desktop (`lg:min-h-[180vh]` / `lg:sticky lg:top-0 lg:min-h-screen`) and flow naturally on mobile (`< 1024px`).
+- **Opt-In Web Audio (`src/audio/rivoxSynth.ts`):** `AUDIO: OFF` by default in `Navbar.tsx`; creates `AudioContext` only after explicit click. Zero external audio files.
 
-## 4. GPU Particle-Physics Engine (`src/scene/ParticleTwinEngine.tsx`)
-- **Desktop:** `~60,000` GPU particles sampled mathematically from `canonicalBuilding.ts` + ultra-thin architectural hairline `LineSegments` contours.
-- **Mobile (`< 768px`):** Automatically scales down to `~18,000` particles, DPR capped at `1.5`.
-- **Vertex Shader Physics (GLSL):**
-  1. 3D Simplex / curl-noise divergence-free turbulence flow field.
-  2. Spring-damped morph targets (`aPosChaos`, `aPosBlueprint2D`, `aPosTwin3D`, `aPosCascade`, `aPosTactical`) with per-particle mass/phase arrival waves.
-  3. Real-time pointer repulsion & swirl vortex (`uMouse3D`, `uMouseVelocity`) + click radial impulse shockwave (`uPulseOrigin`, `uPulseTime`).
-  4. Gaussian laser wave sweep in Act 01 physically lifting wall/door/window particles.
-  5. `6,000`-particle buoyant Fire/Smoke/Ember convection emitter inside active hazard room (`Act 04`).
-  6. `5,000`-particle liquid-light Dijkstra evacuation stream locked onto live `evacuationGraph.ts` routes (`Act 04`).
-  7. `4` volumetric photon-particle CCTV FOV cones + Act `03` floating neural particle sieve ring + Act `05` dual-node Cat6 compute clusters with failover sweep.
-
-## 5. Accessibility, Motion & All 6 Evidence States
-- **Motion:** `lenis` smooth inertia scroll synced with `requestAnimationFrame`; `prefers-reduced-motion: reduce` disables curl turbulence, pointer vortex, cursor reticle, marquee drift, and continuous ember flickers—snapping cleanly between crisp static point-cloud architectural states. Manual `Motion` / `Play` toggle retained (WCAG 2.2.2).
-- **Accessibility:** Skip link, semantic landmarks (`<header>`, `<nav>`, `<main>`, `<search>`, `<footer>`), native `<dialog>` modal, explicit `<label for>`, high-contrast `:focus-visible` outline (`2px solid #38bdf8`), WCAG AA contrast, zero horizontal overflow on `390×844`.
-- **6 Required States:** Loading (hydration hairline + native `<progress>` spinner), Empty (Act 05 ambiguous query zero-hallucination guardrail), Error (inline login alert + `BuildingFallbackSvg` if WebGL unavailable), Partial (on-demand `VITE_STUDIO_URL` probe + standalone 2D-First Tactical Sandbox), Success (laser shockwave, Dijkstra reroute, cascade confirm/dismiss, failover recovery, console entry + Logout), Permission (`ADMIN`/`OPERATOR`/`VIEWER` RBAC boundary table & `admin@rivox.ai` / `rivox2026` gate).
+## 5. Production Hygiene & All 6 Evidence States
+- **0 TypeScript / Vite / LightningCSS warnings** (`:target-current` removed cleanly in favor of React `.target-current`).
+- Custom SVG favicon (`public/favicon.svg`), complete Open Graph / Twitter metadata (`index.html`), and rendered preview image (`public/og-rivox-2.png`).
+- All 6 Content States preserved: Loading, Empty (Act 05 zero-hallucination query), Error (inline login alert + `BuildingFallbackSvg`), Partial (on-demand `VITE_STUDIO_URL` probe + 6-Camera 2D-First Tactical Sandbox), Success, and Permission (`ADMIN`/`OPERATOR`/`VIEWER` RBAC modal).

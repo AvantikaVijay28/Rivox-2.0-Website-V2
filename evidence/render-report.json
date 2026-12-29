@@ -1,148 +1,54 @@
 {
-  "project": "RIVOX 2.0 — Particle-Physics Dynamic Showcase (v2 Overhaul)",
-  "workspace": "C:\\Users\\VICTUS\\OneDrive\\Desktop\\WebsiteV1",
-  "verifiedAt": "2026-12-19T14:34:11Z",
-  "contract": {
-    "designContractPath": "DESIGN_CONTRACT.md",
-    "aesthetic": "Swiss Architectural Editorial + Interactive GPU WebGL Lab (zero glass boxes/cards)",
-    "tokensPath": "src/styles/tokens.css",
-    "canvas": "#05070c",
-    "typographyLoaded": ["Instrument Serif", "Inter Tight", "JetBrains Mono", "Syne"],
-    "packagesInstalled": ["lenis", "motion", "three", "lucide-react", "tailwindcss"],
-    "antiPatternsEnforced": {
-      "glassCardsFound": 0,
-      "noPurplePinkGradientsOrBlobs": true,
-      "noNestedCards": true,
-      "noTeamContributorsSection": true,
-      "strictlyFireSmokeAndViolenceFightScope": true,
-      "zeroExcludedWeaponDetectionMentions": true,
-      "zeroExternalCdnSplineRiveLottieFetches": true,
-      "decoupledFromPythonBackend": true
-    }
-  },
-  "webglParticleEngine": {
-    "component": "src/scene/ParticleTwinEngine.tsx",
-    "builder": "src/scene/particleFieldBuilder.ts",
-    "desktopParticles": {
-      "architecturalLiDAR": 60000,
-      "fireEmberSmokeConvection": 6000,
-      "dijkstraEmeraldFlow": 5000,
-      "cctvVolumetricPhotons": 5800,
-      "cat6LanPackets": 1100
-    },
-    "mobileAutoScale": {
-      "architecturalLiDAR": 18000,
-      "fireEmberSmokeConvection": 2200,
-      "dijkstraEmeraldFlow": 2000,
-      "cctvVolumetricPhotons": 2160,
-      "cat6LanPackets": 480,
-      "dprCap": 1.5
-    },
-    "glslPhysicsFeatures": [
-      "3D divergence-free curl-like turbulence flow field",
-      "5 spring-damped morph targets (Chaos, Blueprint2D, Twin3D, Cascade, Tactical) with per-particle mass stagger",
-      "Pointer repulsion & swirl vortex physics (uMouse3D, uMouseVelocity)",
-      "Click / Scan radial impulse shockwave (uPulseOrigin, uPulseAge)",
-      "Act 01 sweeping Gaussian electric-blue laser wave lifting walls, amber doors, cyan windows",
-      "Act 03 floating neural particle sieve ring (normal / false-alarm disperse / confirmed crimson lock core)",
-      "Act 04 buoyant fire, rising embers, smoke convection & live-redirecting 5k emerald Dijkstra stream",
-      "Act 05 dual-node Cat6 LAN packet streams & Node 2 failover scatter + sweep recovery"
+  "contract": "DESIGN_CONTRACT.md",
+  "project": "RIVOX 2.0 — Standalone Showcase (WebsiteV1)",
+  "revision": "v7-clean-silhouette-pass",
+  "verifiedAt": "2026-12-19T16:29:14Z",
+  "build": {
+    "command": "npm run build (tsc -b && vite build)",
+    "errors": 0,
+    "warnings": 0,
+    "assetsVerified": [
+      "dist/favicon.svg",
+      "dist/og-rivox-2.png"
     ]
   },
-  "kineticComponents": [
-    "src/components/kinetic/SplitTextReveal.tsx",
-    "src/components/kinetic/DecryptedText.tsx",
-    "src/components/kinetic/MagneticButton.tsx",
-    "src/components/kinetic/VelocityMarquee.tsx",
-    "src/components/kinetic/TacticalCursor.tsx",
-    "src/components/kinetic/OptionalExternalSceneSlot.tsx"
-  ],
+  "cleanupChanges": {
+    "cameraMarkersRemoved": "Removed all 6 SphereGeometry corner dots and RingGeometry halos from buildCctvPhotonCones(); kept volumetric photon-particle FOV cones originating cleanly from wall corners in Acts 02-04.",
+    "exitBeaconBlobsRemoved": "Removed circular ground beacon particle clusters around eb.outside in particleFieldBuilder.ts and removed concentric ground exit rings + tapered vertical exit light columns in ParticleTwinEngine.tsx; reallocated bWalls to 47.5% and kept rectangular architectural exit doorway frames & thresholds (3%).",
+    "hiddenNodeLaserGate": "Gated Act 01 laser wave sweep with alpha > 0.01 and short-circuited invisible vertices (alpha <= 0.005 -> gl_PointSize = 0.0) so hidden Node 01/02 clusters cannot flare when swept in Act 01."
+  },
   "targetViewports": {
-    "desktop": {
-      "width": 1440,
-      "height": 900,
-      "canvasRendered": true,
-      "canvasDimensions": "1434x900",
-      "horizontalOverflowPx": 0
-    },
-    "mobile": {
-      "width": 390,
-      "height": 844,
-      "deviceScaleFactor": 2,
-      "horizontalOverflowPx": 0,
-      "heroH1Size": "39.2px",
-      "actOverflows": {
-        "act-hero": 0,
-        "act-ingestion": 0,
-        "act-twin": 0,
-        "act-cascade": 0,
-        "act-evacuation": 0,
-        "act-search": 0,
-        "act-launch": 0
+    "desktop1440x900": {
+      "canvasSize": "1434x900",
+      "acts": {
+        "act-hero": { "side": "left", "mallWidthPct": 63.1, "mallHeightPct": 65.4, "gapPx": 32, "overlapPx": 0, "watchdogTier": 0, "particleCount": 100000 },
+        "act-ingestion": { "side": "left", "mallWidthPct": 63.9, "mallHeightPct": 62.7, "gapPx": 38, "overlapPx": 0, "watchdogTier": 2, "particleCount": 100000 },
+        "act-twin": { "side": "right", "mallWidthPct": 63.2, "mallHeightPct": 66.2, "gapPx": 48, "overlapPx": 0, "watchdogTier": 2, "particleCount": 100000 },
+        "act-cascade": { "side": "left", "mallWidthPct": 64.1, "mallHeightPct": 67.1, "gapPx": 26, "overlapPx": 0, "watchdogTier": 2, "particleCount": 100000 },
+        "act-evacuation": { "side": "left", "mallWidthPct": 63.7, "mallHeightPct": 67.6, "gapPx": 30, "overlapPx": 0, "watchdogTier": 2, "particleCount": 100000 },
+        "act-search": { "side": "centered", "mallWidthPct": 84.0, "mallHeightPct": 71.0, "watchdogTier": 2, "particleCount": 100000 },
+        "act-launch": { "side": "centered", "mallWidthPct": 75.3, "mallHeightPct": 74.7, "watchdogTier": 2, "particleCount": 100000 }
       }
+    },
+    "mobile390x844": {
+      "overflowX": 0,
+      "heroMallBounds": { "minX": 8, "maxX": 382, "minY": 193, "maxY": 394, "watchdogTier": 0, "particleCount": 30000 }
     }
   },
-  "accessibility": {
-    "skipLinkPresent": true,
-    "nativeModalDialog": true,
-    "nativeSearchLandmark": true,
-    "explicitLabelForBindings": true,
-    "realSpaceTextInSplitTextReveal": true,
-    "focusVisible": {
-      "tag": "A",
-      "outlineWidth": "2px",
-      "outlineStyle": "solid",
-      "outlineColor": "rgb(56, 189, 248)"
-    },
-    "reducedMotionHandled": true,
-    "manualPauseToggleRetained": true
-  },
-  "contentStates": {
-    "loading": "Top hairline 3D hydration bar + native <progress> spinner inside login & studio probe.",
-    "empty": "Act 05 NL Search returns zero-hallucination Empty / Ambiguous Query guidance with preset recovery.",
-    "error": "Wrong login credentials render inline role='alert' banner; WebGL unavailability renders static BuildingFallbackSvg.",
-    "partial": "ConsoleHandoffView defaults cleanly to standalone offline notice for VITE_STUDIO_URL (http://127.0.0.1:5173) with user-initiated Probe button and interactive 2D-First Tactical Twin Sandbox.",
-    "success": "Verified laser wave shockwave, Act 03 false-alarm dispersion vs confirmed crimson lock core, Act 04 live Kitchen/Living Room/Study fire & emerald flow redirection, Act 05 Node 2 failover sweep, and authenticated Console entry + Logout.",
-    "permission": "Native <dialog> Operator Login documents ADMIN / OPERATOR / VIEWER RBAC boundaries and gates console with admin@rivox.ai / rivox2026."
-  },
   "renderedEvidence": {
-    "build": "npm run build (tsc -b && vite build) exited 0; zero chunk warnings (three chunk 469.83 kB minified / 117.23 kB gzipped).",
     "consoleErrors": [],
     "consoleWarnings": [],
     "exceptions": [],
-    "interactiveChecks": {
-      "h1Text": "Turn Passive CCTV Into a Living 3D Evacuation Brain.",
-      "act03FalseAlarmDismissed": true,
-      "act03ConfirmedSaved": true,
-      "act04KitchenBothOpen": true,
-      "act04LivingNorthOnly": true,
-      "act04StudyMainOnly": true,
-      "act05EmptyQueryHandled": true,
-      "act05ValidPresetMatchedCam04": true,
-      "act05FailoverTriggered": true,
-      "modalOpen": true,
-      "wrongPasswordErrorShown": true,
-      "partialStudioOfflineShown": true,
-      "sandboxInteractive": true,
-      "logoutRestoredHero": true
-    },
     "screenshots": [
       "evidence/desktop-1440x900.png",
-      "evidence/mobile-390x844.png",
       "evidence/act01-ingestion.png",
       "evidence/act02-twin.png",
       "evidence/act03-cascade.png",
       "evidence/act04-evacuation.png",
-      "evidence/act04-study.png",
       "evidence/act05-search.png",
       "evidence/act06-launch.png",
-      "evidence/login-error.png",
-      "evidence/console-sandbox.png"
-    ],
-    "honestLimitations": [
-      "LightningCSS emits 2 non-blocking parser warnings for CSS Overflow Level 5 :target-current in tokens.css; React state syncs the .target-current fallback class identically across browsers.",
-      "Headless verification ran under SwiftShader software WebGL; hardware GPUs render significantly smoother curl turbulence, pointer vortex recovery, and Lenis inertia scrolling.",
-      "External local studio probe (VITE_STUDIO_URL, default http://127.0.0.1:5173) runs on demand via the Probe button to avoid spurious net::ERR_CONNECTION_REFUSED console noise when standalone."
+      "evidence/mobile-390x844.png",
+      "public/og-rivox-2.png"
     ]
   }
 }

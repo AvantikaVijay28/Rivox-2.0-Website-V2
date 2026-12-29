@@ -3,8 +3,8 @@ import {
   BUILDING_DIMENSIONS,
   CAMERAS,
   DOORS,
-  EXIT_BEACONS,
   ROOM_ZONES,
+  SOUTH_VESTIBULE,
   WALL_SEGMENTS,
   WINDOWS,
 } from './canonicalBuilding';
@@ -28,12 +28,23 @@ export interface MainParticleAttributes {
 }
 
 /**
- * Samples ~60,000 desktop / ~18,000 mobile GPU particles directly from
- * canonicalBuilding.ts geometry into 5 morph targets + semantic roles.
+ * Samples ~100,000 desktop / ~30,000 mobile GPU particles directly from the
+ * 6-zone, 6-camera, 3-exit indoor mall canonicalBuilding.ts geometry.
+ *
+ * Budget allocation (structural architecture >= 70%!):
+ * - Walls (edge-weighted top cornice, floor baseboard & vertical corners): 47.5%
+ * - Amber Interior Door Frames & Thresholds: 8.5%
+ * - Cyan Storefront Windows & Mullions: 9%
+ * - Emerald Architectural Exit Doorway Portals & Thresholds (no outside blobs): 3%
+ * - Vaulted Atrium Skylight & Standing-Seam Roof: 9.5%
+ * - Blueprint Grid & Floor Dusting: 6.5%
+ * - Act 03 Inner Neural Sieve Rings: 7.5%
+ * - Act 03 Outer CPU MOG2 Gate Ring: 4%
+ * - Dual-Laptop Compute Clusters (Node 01 & Node 02): 4.5%
  */
 export function buildMainArchitecturalParticles(isMobile: boolean): MainParticleAttributes {
-  const totalCount = isMobile ? 18000 : 60000;
-  const rng = mulberry32(20260402);
+  const totalCount = isMobile ? 30000 : 100000;
+  const rng = mulberry32(20260704);
 
   const posChaos = new Float32Array(totalCount * 3);
   const posBlueprint = new Float32Array(totalCount * 3);
@@ -41,37 +52,39 @@ export function buildMainArchitecturalParticles(isMobile: boolean): MainParticle
   const posCascade = new Float32Array(totalCount * 3);
   const posTactical = new Float32Array(totalCount * 3);
   const colors = new Float32Array(totalCount * 3);
-  const roles = new Float32Array(totalCount); // 0=wall,1=door,2=window,3=exit,4=roof,5=floor/grid,6=node1,7=node2,8=sieve
+  // Roles: 0=wall, 1=door, 2=window, 3=exit, 4=roof/vault, 5=floor/grid, 6=node1, 7=node2, 8=sieve, 9=mog2_gate_ring
+  const roles = new Float32Array(totalCount);
   const randoms = new Float32Array(totalCount * 4);
 
   const H = BUILDING_DIMENSIONS.wallHeight;
-  const roofRise = 1.65;
-  const halfDepth = 5.4;
-  const roofLenX = 14.9;
+  const vaultRise = 1.7;
+  const halfDepth = 5.9;
+  const roofLenX = 18.8;
 
-  // Palette RGB tuples (normalized 0..1)
-  const colWallExt = [0.36, 0.66, 0.98];   // Luminous architectural cobalt-ice
-  const colWallInt = [0.56, 0.78, 1.0];    // Bright crisp alabaster-sky
-  const colWallEdge = [0.85, 0.94, 1.0];   // White-hot LiDAR ridge edge
-  const colDoor = [0.96, 0.62, 0.04];      // Amber door frame #f59e0b
-  const colWindow = [0.13, 0.83, 0.93];    // Photon cyan #22d3ee
-  const colExit = [0.06, 0.73, 0.51];      // Safe emerald #10b981
-  const colRoof = [0.28, 0.56, 0.96];      // Deep cobalt architectural slope
-  const colSkylight = [0.58, 0.96, 1.0];   // Glowing ridge skylight
-  const colFloor = [0.18, 0.30, 0.48];     // Subtle slate blueprint grid
-  const colNode1 = [0.24, 0.65, 1.0];      // Node 01 Command cobalt
-  const colNode2 = [0.13, 0.86, 0.96];     // Node 02 Edge cyan
-  const colSieve = [0.52, 0.76, 1.0];      // Floating neural sieve ring
+  // Vivid luminous architectural LiDAR palette
+  const colWallExt = [0.42, 0.72, 1.0];    // Crisp luminous cobalt-ice
+  const colWallInt = [0.62, 0.82, 1.0];    // Bright interior alabaster-sky
+  const colWallEdge = [0.92, 0.97, 1.0];   // White-hot cornice / corner edge
+  const colDoor = [1.0, 0.66, 0.08];       // Vivid amber door jambs #f59e0b
+  const colWindow = [0.16, 0.88, 0.98];    // Vivid photon cyan #22d3ee
+  const colExit = [0.08, 0.88, 0.58];      // Vivid safe emerald #10b981
+  const colRoof = [0.30, 0.58, 0.98];
+  const colSkylight = [0.68, 0.97, 1.0];
+  const colFloor = [0.22, 0.34, 0.52];
+  const colNode1 = [0.28, 0.72, 1.0];
+  const colNode2 = [0.14, 0.90, 0.98];
+  const colSieve = [0.56, 0.82, 1.0];
+  const colMog2 = [1.0, 0.72, 0.16];
 
-  // Compute proportional particle budgets
-  const bWalls = Math.floor(totalCount * 0.34);
-  const bDoors = Math.floor(totalCount * 0.065);
-  const bWindows = Math.floor(totalCount * 0.075);
-  const bExits = Math.floor(totalCount * 0.045);
-  const bRoof = Math.floor(totalCount * 0.14);
-  const bFloor = Math.floor(totalCount * 0.135);
-  const bSieve = Math.floor(totalCount * 0.12);
-  const bNodes = totalCount - (bWalls + bDoors + bWindows + bExits + bRoof + bFloor + bSieve);
+  const bWalls = Math.floor(totalCount * 0.475);
+  const bDoors = Math.floor(totalCount * 0.085);
+  const bWindows = Math.floor(totalCount * 0.09);
+  const bExits = Math.floor(totalCount * 0.03);
+  const bRoof = Math.floor(totalCount * 0.095);
+  const bFloor = Math.floor(totalCount * 0.065);
+  const bSieve = Math.floor(totalCount * 0.075);
+  const bMog2 = Math.floor(totalCount * 0.04);
+  const bNodes = totalCount - (bWalls + bDoors + bWindows + bExits + bRoof + bFloor + bSieve + bMog2);
 
   let idx = 0;
 
@@ -88,217 +101,318 @@ export function buildMainArchitecturalParticles(isMobile: boolean): MainParticle
     const i3 = idx * 3;
     const i4 = idx * 4;
 
-    // Chaos constellation shell (wide orbital cloud swirling around building)
     const theta = rng() * Math.PI * 2;
     const phi = Math.acos(2 * rng() - 1);
-    const radius = 5.5 + rng() * 14.5;
+    const radius = 6.5 + rng() * 15.5;
     posChaos[i3] = Math.sin(phi) * Math.cos(theta) * radius * 1.15;
-    posChaos[i3 + 1] = Math.cos(phi) * radius * 0.52 + 2.2;
-    posChaos[i3 + 2] = Math.sin(phi) * Math.sin(theta) * radius * 0.92;
+    posChaos[i3 + 1] = Math.cos(phi) * radius * 0.5 + 2.4;
+    posChaos[i3 + 2] = Math.sin(phi) * Math.sin(theta) * radius * 0.88;
 
-    // 2D Blueprint target
     posBlueprint[i3] = bx;
     posBlueprint[i3 + 1] = by;
     posBlueprint[i3 + 2] = bz;
 
-    // 3D LiDAR Twin target
     posTwin3D[i3] = tx;
     posTwin3D[i3 + 1] = ty;
     posTwin3D[i3 + 2] = tz;
 
-    // Act 03 Cascade target (defaults to crisp twin, overridden for neural sieve)
     posCascade[i3] = cx ?? tx;
     posCascade[i3 + 1] = cy ?? ty;
     posCascade[i3 + 2] = cz ?? tz;
 
-    // Act 05 Tactical target
     posTactical[i3] = tacX ?? tx;
     posTactical[i3 + 1] = tacY ?? ty;
     posTactical[i3 + 2] = tacZ ?? tz;
 
-    // Slight natural per-particle luminance variance
-    const jitter = 0.86 + rng() * 0.28;
+    const jitter = 0.9 + rng() * 0.2;
     colors[i3] = Math.min(1, col[0] * jitter);
     colors[i3 + 1] = Math.min(1, col[1] * jitter);
     colors[i3 + 2] = Math.min(1, col[2] * jitter);
 
     roles[idx] = role;
-    randoms[i4] = rng() * Math.PI * 2; // phase
-    randoms[i4 + 1] = rng();           // mass / stagger
-    randoms[i4 + 2] = sizeMul * (0.72 + rng() * 0.78); // size
-    randoms[i4 + 3] = rng();           // turbulence affinity
+    randoms[i4] = rng() * Math.PI * 2;
+    randoms[i4 + 1] = rng();
+    randoms[i4 + 2] = sizeMul * (0.8 + rng() * 0.56);
+    randoms[i4 + 3] = rng();
     idx++;
   };
 
-  // 1. WALLS (concentrate ~35% on crisp top/bottom edges for sharp LiDAR definition)
-  for (let i = 0; i < bWalls; i++) {
-    const seg = WALL_SEGMENTS[i % WALL_SEGMENTS.length];
-    const isEdge = rng() < 0.36;
-    const isXMajor = seg.w >= seg.d;
-    const rx = (rng() - 0.5) * seg.w;
-    const rz = (rng() - 0.5) * seg.d;
-    let x = seg.x + rx;
-    let z = seg.z + rz;
-    let y = rng() * H;
+  // 1. Mall Walls — weighted by wall length so long concourse walls stay equally dense,
+  // with ~36% tightly along top cornice, floor baseboard & vertical corner edges!
+  const wallLengths = WALL_SEGMENTS.map((s) => Math.max(s.w, s.d));
+  const totalWallLen = wallLengths.reduce((a, b) => a + b, 0);
+  const wallAccum: number[] = [];
+  let running = 0;
+  for (const l of wallLengths) {
+    running += l;
+    wallAccum.push(running);
+  }
+  const pickWall = () => {
+    const r = rng() * totalWallLen;
+    for (let k = 0; k < wallAccum.length; k++) {
+      if (r <= wallAccum[k]) return WALL_SEGMENTS[k];
+    }
+    return WALL_SEGMENTS[WALL_SEGMENTS.length - 1];
+  };
 
-    if (isEdge) {
-      y = rng() < 0.68 ? H : 0.05;
+  for (let i = 0; i < bWalls; i++) {
+    const seg = pickWall();
+    const isXMajor = seg.w >= seg.d;
+    const edgeRoll = rng();
+    let x = seg.x + (rng() - 0.5) * seg.w;
+    let z = seg.z + (rng() - 0.5) * seg.d;
+    let y = rng() * H;
+    let col = seg.exterior ? colWallExt : colWallInt;
+    let sz = 0.98;
+
+    if (edgeRoll < 0.18) {
+      // Crisp top cornice double edge
+      y = H - rng() * 0.06;
+      if (isXMajor) z = seg.z + (rng() < 0.5 ? -seg.d / 2 : seg.d / 2);
+      else x = seg.x + (rng() < 0.5 ? -seg.w / 2 : seg.w / 2);
+      col = colWallEdge;
+      sz = 1.32;
+    } else if (edgeRoll < 0.30) {
+      // Crisp floor baseboard edge
+      y = 0.04 + rng() * 0.05;
+      if (isXMajor) z = seg.z + (rng() < 0.5 ? -seg.d / 2 : seg.d / 2);
+      else x = seg.x + (rng() < 0.5 ? -seg.w / 2 : seg.w / 2);
+      col = colWallEdge;
+      sz = 1.24;
+    } else if (edgeRoll < 0.38) {
+      // Sharp vertical end corners
+      if (isXMajor) {
+        x = seg.x + (rng() < 0.5 ? -seg.w / 2 : seg.w / 2);
+        z = seg.z + (rng() < 0.5 ? -seg.d / 2 : seg.d / 2);
+      } else {
+        z = seg.z + (rng() < 0.5 ? -seg.d / 2 : seg.d / 2);
+        x = seg.x + (rng() < 0.5 ? -seg.w / 2 : seg.w / 2);
+      }
+      col = colWallEdge;
+      sz = 1.28;
+    } else {
+      // Solid outer face volume (biased toward outer skin for thick plane readability)
       if (isXMajor) z = seg.z + (rng() < 0.5 ? -seg.d / 2 : seg.d / 2);
       else x = seg.x + (rng() < 0.5 ? -seg.w / 2 : seg.w / 2);
     }
 
-    const col = isEdge ? colWallEdge : seg.exterior ? colWallExt : colWallInt;
-    pushParticle(x, y, z, x, 0.04 + (rng() * 0.08), z, col, 0, isEdge ? 1.18 : 0.88);
+    pushParticle(x, y, z, x, 0.05 + rng() * 0.09, z, col, 0, sz);
   }
 
-  // 2. AMBER DOORS (interior jambs + lintel)
+  // 2. Dense Vivid Amber Interior Door Portals + Floor Thresholds
   const interiorDoors = DOORS.filter((d) => !d.isExit);
   for (let i = 0; i < bDoors; i++) {
     const door = interiorDoors[i % interiorDoors.length];
     const part = rng();
     let localX = 0;
-    let localZ = (rng() - 0.5) * 0.24;
+    const localZ = (rng() - 0.5) * 0.28;
     let y = 0;
-    if (part < 0.38) {
-      localX = -door.width / 2;
+    if (part < 0.34) {
+      localX = -door.width / 2 + (rng() - 0.5) * 0.08;
       y = rng() * BUILDING_DIMENSIONS.doorHeight;
-    } else if (part < 0.76) {
-      localX = door.width / 2;
+    } else if (part < 0.68) {
+      localX = door.width / 2 + (rng() - 0.5) * 0.08;
       y = rng() * BUILDING_DIMENSIONS.doorHeight;
-    } else {
+    } else if (part < 0.88) {
       localX = (rng() - 0.5) * door.width;
       y = BUILDING_DIMENSIONS.doorHeight + (rng() - 0.5) * 0.1;
+    } else {
+      // Bright amber floor threshold strip
+      localX = (rng() - 0.5) * door.width;
+      y = 0.05 + rng() * 0.04;
     }
     const wx = door.orientation === 'x' ? door.x + localX : door.x + localZ;
     const wz = door.orientation === 'x' ? door.z + localZ : door.z + localX;
-    pushParticle(wx, y, wz, wx, 0.08 + rng() * 0.06, wz, colDoor, 1, 1.25);
+    pushParticle(wx, y, wz, wx, 0.09 + rng() * 0.07, wz, colDoor, 1, 1.42);
   }
 
-  // 3. CYAN WINDOWS (glass pane + mullions)
+  // 3. Dense Vivid Cyan Storefront Windows & Mullions
   for (let i = 0; i < bWindows; i++) {
     const win = WINDOWS[i % WINDOWS.length];
     const glassH = BUILDING_DIMENSIONS.windowTop - BUILDING_DIMENSIONS.windowSill;
-    const isMullion = rng() < 0.32;
-    const u = isMullion ? (rng() < 0.5 ? 0 : (rng() < 0.5 ? -0.5 : 0.5)) * win.width : (rng() - 0.5) * win.width;
-    const y = BUILDING_DIMENSIONS.windowSill + rng() * glassH;
+    const roll = rng();
+    let u = (rng() - 0.5) * win.width;
+    let y = BUILDING_DIMENSIONS.windowSill + rng() * glassH;
+    let sz = 1.05;
+    if (roll < 0.24) {
+      // Horizontal sill / header rails
+      y = rng() < 0.5 ? BUILDING_DIMENSIONS.windowSill : BUILDING_DIMENSIONS.windowTop;
+      sz = 1.32;
+    } else if (roll < 0.44) {
+      // Crisp vertical mullions
+      u = (rng() < 0.33 ? -0.5 : rng() < 0.5 ? 0 : 0.5) * win.width;
+      sz = 1.28;
+    }
     const wx = win.orientation === 'x' ? win.x + u : win.x;
     const wz = win.orientation === 'x' ? win.z : win.z + u;
-    pushParticle(wx, y, wz, wx, 0.08 + rng() * 0.05, wz, colWindow, 2, isMullion ? 1.2 : 0.92);
+    pushParticle(wx, y, wz, wx, 0.09 + rng() * 0.06, wz, colWindow, 2, sz);
   }
 
-  // 4. EMERALD EXITS (MAIN EXIT & NORTH EXIT portals + glowing exterior threshold beacon rings)
+  // 4. Clean Architectural Exit Doorway Jambs, Lintels & Thresholds (MAIN, NORTH, EAST)
+  // Rectangular wall openings only — zero outside circular rings or beacon columns.
+  const exitDoors = DOORS.filter((d) => d.isExit);
   for (let i = 0; i < bExits; i++) {
-    const eb = EXIT_BEACONS[i % EXIT_BEACONS.length];
-    if (rng() < 0.55) {
-      // Doorway frame
-      const door = DOORS.find((d) => d.exitId === eb.id)!;
-      const part = rng();
-      const lx = part < 0.35 ? -door.width / 2 : part < 0.7 ? door.width / 2 : (rng() - 0.5) * door.width;
-      const y = part < 0.7 ? rng() * BUILDING_DIMENSIONS.doorHeight : BUILDING_DIMENSIONS.doorHeight;
-      pushParticle(door.x + lx, y, door.z, door.x + lx, 0.1, door.z, colExit, 3, 1.38);
+    const door = exitDoors[i % exitDoors.length];
+    const part = rng();
+    let localX = 0;
+    const localZ = (rng() - 0.5) * 0.24;
+    let y = 0;
+    if (part < 0.34) {
+      localX = -door.width / 2 + (rng() - 0.5) * 0.08;
+      y = rng() * BUILDING_DIMENSIONS.doorHeight;
+    } else if (part < 0.68) {
+      localX = door.width / 2 + (rng() - 0.5) * 0.08;
+      y = rng() * BUILDING_DIMENSIONS.doorHeight;
+    } else if (part < 0.88) {
+      localX = (rng() - 0.5) * door.width;
+      y = BUILDING_DIMENSIONS.doorHeight + (rng() - 0.5) * 0.08;
     } else {
-      // Exterior ground halo ring
-      const ang = rng() * Math.PI * 2;
-      const rad = 0.25 + rng() * 0.78;
-      const px = eb.outside[0] + Math.cos(ang) * rad;
-      const pz = eb.outside[1] + Math.sin(ang) * rad;
-      pushParticle(px, 0.08 + rng() * 0.35, pz, px, 0.08, pz, colExit, 3, 1.32);
+      localX = (rng() - 0.5) * door.width;
+      y = 0.05 + rng() * 0.04;
     }
+    const px = door.orientation === 'x' ? door.x + localX : door.x + localZ;
+    const pz = door.orientation === 'x' ? door.z + localZ : door.z + localX;
+    pushParticle(px, y, pz, px, 0.09 + rng() * 0.06, pz, colExit, 3, 1.38);
   }
 
-  // 5. PITCHED ARCHITECTURAL ROOF & CLERESTORY SKYLIGHT (visible cleanly in Act 00 & Act 06!)
+  // 5. Vaulted Atrium Skylight & Roof Seams (bright crisp ridge)
   for (let i = 0; i < bRoof; i++) {
-    const isSkylight = rng() < 0.2;
-    if (isSkylight) {
-      const x = (rng() - 0.5) * 10.6;
-      const z = (rng() - 0.5) * 0.56;
-      const y = H + roofRise + 0.06;
-      pushParticle(x, y, z, x, 0.02, z, colSkylight, 4, 1.25);
+    const isAtriumSkylight = rng() < 0.42;
+    if (isAtriumSkylight) {
+      const x = (rng() - 0.5) * 16.4;
+      const t = (rng() - 0.5) * 2.0;
+      const z = t * 1.55;
+      const archY = H + 0.55 + Math.cos(t * Math.PI * 0.5) * 1.35;
+      pushParticle(x, archY, z, x, 0.02, z, colSkylight, 4, 1.28);
     } else {
       const side = rng() < 0.5 ? -1 : 1;
-      const isSeam = rng() < 0.44;
-      const x = isSeam
-        ? -6.5 + Math.floor(rng() * 11) * 1.3
-        : (rng() - 0.5) * roofLenX;
-      const t = rng(); // 0=ridge, 1=eave
-      const z = side * t * halfDepth;
-      const y = H + roofRise * (1 - t);
-      const col = t > 0.94 || t < 0.05 ? colWallEdge : colRoof;
-      pushParticle(x, y, z, x, 0.02, z, col, 4, isSeam ? 1.08 : 0.85);
+      const isSeam = rng() < 0.5;
+      const x = isSeam ? -8.5 + Math.floor(rng() * 11) * 1.7 : (rng() - 0.5) * roofLenX;
+      const t = rng();
+      const z = side * (1.55 + t * (halfDepth - 1.55));
+      const y = H + vaultRise * 0.38 * (1 - t);
+      const col = t > 0.9 ? colWallEdge : colRoof;
+      pushParticle(x, y, z, x, 0.02, z, col, 4, isSeam ? 1.16 : 0.88);
     }
   }
 
-  // 6. PRECISION BLUEPRINT FLOOR GRID & ROOM OUTLINES
+  // 6. Precision Blueprint Floor Grid
   for (let i = 0; i < bFloor; i++) {
-    if (rng() < 0.55) {
-      // Grid lines across 18m x 14m footprint
-      const isMajorX = rng() < 0.5;
-      if (isMajorX) {
-        const x = Math.round((rng() - 0.5) * 18) * 1.0;
-        const z = (rng() - 0.5) * 14.0;
-        pushParticle(x, 0.0, z, x, 0.0, z, colFloor, 5, 0.72);
+    if (rng() < 0.62) {
+      if (rng() < 0.5) {
+        const x = Math.round((rng() - 0.5) * 20);
+        const z = (rng() - 0.5) * 14;
+        pushParticle(x, 0.0, z, x, 0.0, z, colFloor, 5, 0.78);
       } else {
-        const z = Math.round((rng() - 0.5) * 14) * 1.0;
-        const x = (rng() - 0.5) * 18.0;
-        pushParticle(x, 0.0, z, x, 0.0, z, colFloor, 5, 0.72);
+        const z = Math.round((rng() - 0.5) * 14);
+        const x = (rng() - 0.5) * 20;
+        pushParticle(x, 0.0, z, x, 0.0, z, colFloor, 5, 0.78);
       }
+    } else if (i % 7 === 0) {
+      const x = SOUTH_VESTIBULE.xMin + rng() * (SOUTH_VESTIBULE.xMax - SOUTH_VESTIBULE.xMin);
+      const z = SOUTH_VESTIBULE.zMin + rng() * (SOUTH_VESTIBULE.zMax - SOUTH_VESTIBULE.zMin);
+      pushParticle(x, 0.02, z, x, 0.02, z, colFloor, 5, 0.76);
     } else {
-      // Room floor interior dusting
       const zone = ROOM_ZONES[i % ROOM_ZONES.length];
-      const x = zone.xMin + 0.15 + rng() * (zone.xMax - zone.xMin - 0.3);
-      const z = zone.zMin + 0.15 + rng() * (zone.zMax - zone.zMin - 0.3);
-      pushParticle(x, 0.015, z, x, 0.02, z, colFloor, 5, 0.7);
+      const x = zone.xMin + 0.2 + rng() * (zone.xMax - zone.xMin - 0.4);
+      const z = zone.zMin + 0.2 + rng() * (zone.zMax - zone.zMin - 0.4);
+      pushParticle(x, 0.02, z, x, 0.02, z, colFloor, 5, 0.74);
     }
   }
 
-  // 7. ACT 03 FLOATING NEURAL PARTICLE SIEVE RING (condenses above twin in Act 03!)
+  // 7. Act 03 Inner Neural Verifier Sieve Rings (role == 8)
   for (let i = 0; i < bSieve; i++) {
-    const ring = i % 3;
-    const radius = ring === 0 ? 3.2 : ring === 1 ? 2.15 : 1.05;
+    const ring = i % 2;
+    const radius = ring === 0 ? 2.55 : 1.18;
     const ang = rng() * Math.PI * 2;
-    const spread = (rng() - 0.5) * 0.32;
+    const spread = (rng() - 0.5) * 0.28;
     const rx = Math.cos(ang) * (radius + spread);
     const rz = Math.sin(ang) * (radius + spread);
-    const ry = 4.65 + (ring === 2 ? 0.35 : ring === 1 ? 0.1 : -0.15) + (rng() - 0.5) * 0.25;
+    const ry = 5.15 + (ring === 1 ? 0.35 : 0.0) + (rng() - 0.5) * 0.2;
 
-    // Rest neatly along building perimeter in Hero/Blueprint/Twin modes
     const baseAng = rng() * Math.PI * 2;
-    const baseX = Math.cos(baseAng) * (9.2 + rng() * 0.8);
-    const baseZ = Math.sin(baseAng) * (7.1 + rng() * 0.6);
+    const bx = Math.cos(baseAng) * (11.2 + rng() * 0.7);
+    const bz = Math.sin(baseAng) * (7.6 + rng() * 0.5);
 
     pushParticle(
-      baseX, 0.1 + rng() * 0.2, baseZ,
-      baseX, 0.02, baseZ,
-      colSieve, 8, ring === 2 ? 1.15 : 0.96,
+      bx, 0.1 + rng() * 0.18, bz,
+      bx, 0.02, bz,
+      colSieve, 8, ring === 1 ? 1.24 : 1.04,
       rx, ry, rz,
       rx * 1.4, 0.08, rz * 1.1
     );
   }
 
-  // 8. DUAL-LAPTOP COMPUTE CLUSTERS (NODE 01 COMMAND & NODE 02 EDGE in Act 05)
+  // 8. Act 03 Outer CPU MOG2 Motion-Spike Gate Ring (role == 9)
+  for (let i = 0; i < bMog2; i++) {
+    const radius = 4.28 + (rng() - 0.5) * 0.36;
+    const ang = rng() * Math.PI * 2;
+    const rx = Math.cos(ang) * radius;
+    const rz = Math.sin(ang) * radius;
+    const ry = 4.88 + Math.sin(ang * 8.0) * 0.18;
+
+    const baseAng = rng() * Math.PI * 2;
+    const bx = Math.cos(baseAng) * (11.8 + rng() * 0.5);
+    const bz = Math.sin(baseAng) * (8.1 + rng() * 0.4);
+
+    pushParticle(
+      bx, 0.06, bz,
+      bx, 0.02, bz,
+      colMog2, 9, 1.18,
+      rx, ry, rz,
+      bx, 0.06, bz
+    );
+  }
+
+  // 9. Dual-Laptop Compute Clusters (NODE 01 COMMAND & NODE 02 EDGE in Act 05)
   for (let i = 0; i < bNodes; i++) {
     const isNode1 = i % 2 === 0;
-    const cx = isNode1 ? -9.2 : 9.2;
-    const cz = isNode1 ? 0.9 : -0.9;
+    const cx = isNode1 ? -11.4 : 11.4;
+    const cz = isNode1 ? 0.8 : -0.8;
     const ang = rng() * Math.PI * 2;
     const phi = Math.acos(2 * rng() - 1);
-    const rad = rng() < 0.72 ? 1.18 + (rng() - 0.5) * 0.18 : rng() * 1.05;
+    const rad = rng() < 0.72 ? 1.25 + (rng() - 0.5) * 0.2 : rng() * 1.1;
     const lx = Math.sin(phi) * Math.cos(ang) * rad;
     const ly = Math.cos(phi) * rad;
     const lz = Math.sin(phi) * Math.sin(ang) * rad;
 
-    // In Hero/Blueprint, tuck subtly along outer orbit plinth corners
-    const hx = cx * 0.88 + lx * 0.3;
-    const hz = cz + lz * 0.3;
+    const hx = cx * 0.92 + lx * 0.28;
+    const hz = cz + lz * 0.28;
     pushParticle(
-      hx, 0.25 + ly * 0.25, hz,
+      hx, 0.28 + ly * 0.25, hz,
       hx, 0.03, hz,
       isNode1 ? colNode1 : colNode2,
       isNode1 ? 6 : 7,
-      1.18,
-      cx + lx * 0.45, 2.2 + ly * 0.45, cz + lz * 0.45,
-      cx + lx, 1.85 + ly, cz + lz
+      1.26,
+      cx + lx * 0.4, 2.5 + ly * 0.4, cz + lz * 0.4,
+      cx + lx, 2.0 + ly, cz + lz
     );
+  }
+
+  // Fisher-Yates deterministic shuffle so tiered setDrawRange keeps ALL zones uniformly sampled
+  const swap3 = (arr: Float32Array, a: number, b: number) => {
+    const a3 = a * 3, b3 = b * 3;
+    const t0 = arr[a3], t1 = arr[a3 + 1], t2 = arr[a3 + 2];
+    arr[a3] = arr[b3]; arr[a3 + 1] = arr[b3 + 1]; arr[a3 + 2] = arr[b3 + 2];
+    arr[b3] = t0; arr[b3 + 1] = t1; arr[b3 + 2] = t2;
+  };
+  const swap4 = (arr: Float32Array, a: number, b: number) => {
+    const a4 = a * 4, b4 = b * 4;
+    const t0 = arr[a4], t1 = arr[a4 + 1], t2 = arr[a4 + 2], t3 = arr[a4 + 3];
+    arr[a4] = arr[b4]; arr[a4 + 1] = arr[b4 + 1]; arr[a4 + 2] = arr[b4 + 2]; arr[a4 + 3] = arr[b4 + 3];
+    arr[b4] = t0; arr[b4 + 1] = t1; arr[b4 + 2] = t2; arr[b4 + 3] = t3;
+  };
+  for (let i = idx - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    if (i === j) continue;
+    swap3(posChaos, i, j);
+    swap3(posBlueprint, i, j);
+    swap3(posTwin3D, i, j);
+    swap3(posCascade, i, j);
+    swap3(posTactical, i, j);
+    swap3(colors, i, j);
+    const tr = roles[i]; roles[i] = roles[j]; roles[j] = tr;
+    swap4(randoms, i, j);
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -317,8 +431,8 @@ export function buildMainArchitecturalParticles(isMobile: boolean): MainParticle
 }
 
 /**
- * Ultra-thin hairline wireframe contours matching canonicalBuilding.ts so
- * room boundaries stay razor-legible behind additive bokeh particles.
+ * Crisp architectural hairline wireframe contours (softens gently in Act 04 so
+ * fire + emerald routes dominate cleanly).
  */
 export function buildHairlineArchitecture(): {
   wallLines: THREE.LineSegments;
@@ -329,7 +443,7 @@ export function buildHairlineArchitecture(): {
 } {
   const H = BUILDING_DIMENSIONS.wallHeight;
   const wallPts: number[] = [];
-  const pushBoxEdges = (arr: number[], cx: number, cy: number, cz: number, w: number, h: number, d: number) => {
+  const pushBox = (arr: number[], cx: number, cy: number, cz: number, w: number, h: number, d: number) => {
     const x0 = cx - w / 2, x1 = cx + w / 2;
     const y0 = cy, y1 = cy + h;
     const z0 = cz - d / 2, z1 = cz + d / 2;
@@ -344,29 +458,24 @@ export function buildHairlineArchitecture(): {
     for (const v of p) arr.push(v[0], v[1], v[2]);
   };
 
-  for (const seg of WALL_SEGMENTS) {
-    pushBoxEdges(wallPts, seg.x, 0, seg.z, seg.w, H, seg.d);
-  }
+  for (const seg of WALL_SEGMENTS) pushBox(wallPts, seg.x, 0, seg.z, seg.w, H, seg.d);
   const wallGeo = new THREE.BufferGeometry();
   wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPts, 3));
-  const wallMat = new THREE.LineBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.22 });
+  const wallMat = new THREE.LineBasicMaterial({ color: '#60a5fa', transparent: true, opacity: 0.24 });
   const wallLines = new THREE.LineSegments(wallGeo, wallMat);
 
-  // Roof hairline seams
   const roofPts: number[] = [];
-  const rise = 1.65;
-  const hd = 5.4;
-  for (let x = -7.45; x <= 7.46; x += 2.48) {
-    roofPts.push(x, H, -hd, x, H + rise, 0, x, H + rise, 0, x, H, hd);
+  for (let x = -8.2; x <= 8.21; x += 2.73) {
+    roofPts.push(x, H + 0.55, -1.55, x, H + 1.9, 0, x, H + 1.9, 0, x, H + 0.55, 1.55);
   }
-  roofPts.push(-7.45, H + rise, 0, 7.45, H + rise, 0);
-  roofPts.push(-7.45, H, -hd, 7.45, H, -hd, -7.45, H, hd, 7.45, H, hd);
+  roofPts.push(-8.2, H + 1.9, 0, 8.2, H + 1.9, 0);
+  roofPts.push(-9.3, H, -5.8, 9.3, H, -5.8, -9.3, H, 5.8, 9.3, H, 5.8);
+  roofPts.push(-9.3, H, -5.8, -9.3, H, 5.8, 9.3, H, -5.8, 9.3, H, 5.8);
   const roofGeo = new THREE.BufferGeometry();
   roofGeo.setAttribute('position', new THREE.Float32BufferAttribute(roofPts, 3));
-  const roofMat = new THREE.LineBasicMaterial({ color: '#60a5fa', transparent: true, opacity: 0.28 });
+  const roofMat = new THREE.LineBasicMaterial({ color: '#60a5fa', transparent: true, opacity: 0.26 });
   const roofLines = new THREE.LineSegments(roofGeo, roofMat);
 
-  // Amber door portal hairlines
   const doorPts: number[] = [];
   const exitPts: number[] = [];
   const DH = BUILDING_DIMENSIONS.doorHeight;
@@ -385,12 +494,12 @@ export function buildHairlineArchitecture(): {
   }
   const doorGeo = new THREE.BufferGeometry();
   doorGeo.setAttribute('position', new THREE.Float32BufferAttribute(doorPts, 3));
-  const doorMat = new THREE.LineBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.55 });
+  const doorMat = new THREE.LineBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.68 });
   const doorLines = new THREE.LineSegments(doorGeo, doorMat);
 
   const exitGeo = new THREE.BufferGeometry();
   exitGeo.setAttribute('position', new THREE.Float32BufferAttribute(exitPts, 3));
-  const exitMat = new THREE.LineBasicMaterial({ color: '#10b981', transparent: true, opacity: 0.8 });
+  const exitMat = new THREE.LineBasicMaterial({ color: '#10b981', transparent: true, opacity: 0.92 });
   const exitLines = new THREE.LineSegments(exitGeo, exitMat);
 
   return {
@@ -408,22 +517,27 @@ export function buildHairlineArchitecture(): {
 }
 
 /**
- * Volumetric photon-particle cones for the 4 physical corner CCTV cameras.
- * Orientated strictly downward into each room center via canonicalBuilding math.
+ * Edge-Defined Volumetric Photon-Particle FOV Cones for the 6 CCTV channels.
+ * Cones originate cleanly from wall corners with zero floating marker spheres or halo rings.
  */
 export function buildCctvPhotonCones(isMobile: boolean): {
   group: THREE.Group;
-  materials: Array<{ roomId: string; mat: THREE.ShaderMaterial }>;
+  materials: Array<{ id: string; zoneId: string; nodeGroup: 1 | 2; mat: THREE.ShaderMaterial }>;
   dispose: () => void;
 } {
-  const rng = mulberry32(990011);
-  const perCam = isMobile ? 540 : 1450;
+  const rng = mulberry32(990077);
+  const perCam = isMobile ? 540 : 1550;
   const group = new THREE.Group();
-  const materials: Array<{ roomId: string; mat: THREE.ShaderMaterial }> = [];
+  const materials: Array<{
+    id: string;
+    zoneId: string;
+    nodeGroup: 1 | 2;
+    mat: THREE.ShaderMaterial;
+  }> = [];
   const disposables: Array<{ dispose: () => void }> = [];
 
   const coneVert = /* glsl */ `
-    attribute vec4 aParams; // x=angle, y=radialNorm, z=offset, w=size
+    attribute vec4 aParams;
     uniform float uTime;
     uniform float uLength;
     uniform float uRadius;
@@ -432,11 +546,11 @@ export function buildCctvPhotonCones(isMobile: boolean): {
     void main() {
       float t = fract(aParams.z + (uStatic > 0.5 ? 0.0 : uTime * 0.28));
       float r = sqrt(aParams.y) * uRadius * t;
-      float swirl = aParams.x + (uStatic > 0.5 ? 0.0 : uTime * 0.35 * (0.5 + aParams.y));
-      vec3 localPos = vec3(cos(swirl) * r, sin(swirl) * r, 0.14 + t * uLength);
-      vFade = (1.0 - t * 0.78) * smoothstep(0.0, 0.08, t);
+      float swirl = aParams.x + (uStatic > 0.5 ? 0.0 : uTime * 0.3 * (0.5 + aParams.y));
+      vec3 localPos = vec3(cos(swirl) * r, sin(swirl) * r, 0.04 + t * uLength);
+      vFade = (1.0 - t * 0.7) * smoothstep(0.0, 0.08, t);
       vec4 mv = modelViewMatrix * vec4(localPos, 1.0);
-      gl_PointSize = clamp((aParams.w * 46.0) / max(1.0, -mv.z), 1.8, 10.5);
+      gl_PointSize = clamp((aParams.w * 48.0) / max(1.0, -mv.z), 1.6, 8.5);
       gl_Position = projectionMatrix * mv;
     }
   `;
@@ -449,7 +563,7 @@ export function buildCctvPhotonCones(isMobile: boolean): {
       float d = length(gl_PointCoord - 0.5);
       if (d > 0.5) discard;
       float soft = smoothstep(0.5, 0.04, d);
-      gl_FragColor = vec4(uColor + vec3(0.22 * soft), soft * vFade * uOpacity);
+      gl_FragColor = vec4(uColor + vec3(0.24 * soft), soft * vFade * uOpacity);
     }
   `;
 
@@ -459,9 +573,10 @@ export function buildCctvPhotonCones(isMobile: boolean): {
     const params = new Float32Array(perCam * 4);
     for (let i = 0; i < perCam; i++) {
       params[i * 4] = rng() * Math.PI * 2;
-      params[i * 4 + 1] = rng() < 0.45 ? 0.85 + rng() * 0.15 : rng();
+      // Weight ~65% onto the outer cone shell so edges read razor-sharp!
+      params[i * 4 + 1] = rng() < 0.65 ? 0.90 + rng() * 0.10 : rng();
       params[i * 4 + 2] = rng();
-      params[i * 4 + 3] = 0.7 + rng() * 0.9;
+      params[i * 4 + 3] = 0.75 + rng() * 0.85;
     }
     geo.setAttribute('position', new THREE.BufferAttribute(dummyPos, 3));
     geo.setAttribute('aParams', new THREE.BufferAttribute(params, 4));
@@ -488,19 +603,11 @@ export function buildCctvPhotonCones(isMobile: boolean): {
     pts.position.set(...cam.position);
     pts.rotation.order = 'YXZ';
     pts.rotation.y = cam.baseYaw;
-    pts.rotation.x = cam.pitch; // Positive tilts +Z downward into room!
+    pts.rotation.x = cam.pitch;
     pts.frustumCulled = false;
     group.add(pts);
 
-    // Subtle physical camera lens node dot
-    const lensDotGeo = new THREE.SphereGeometry(0.11, 10, 10);
-    const lensDotMat = new THREE.MeshBasicMaterial({ color: '#f4f6fb' });
-    disposables.push(lensDotGeo, lensDotMat);
-    const lensDot = new THREE.Mesh(lensDotGeo, lensDotMat);
-    lensDot.position.set(...cam.position);
-    group.add(lensDot);
-
-    materials.push({ roomId: cam.roomId, mat });
+    materials.push({ id: cam.id, zoneId: cam.zoneId, nodeGroup: cam.nodeGroup, mat });
   }
 
   return {
@@ -513,73 +620,77 @@ export function buildCctvPhotonCones(isMobile: boolean): {
 }
 
 /**
- * 6,000-particle desktop / 2,200 mobile buoyant Fire, Ember & Smoke convection emitter.
+ * Multi-Origin Buoyant Fire, Ember & Smoke convection emitter (7,200 desktop / 2,600 mobile).
  */
 export function buildFireConvectionSystem(isMobile: boolean): {
+  count: number;
   points: THREE.Points;
   material: THREE.ShaderMaterial;
   dispose: () => void;
 } {
-  const count = isMobile ? 2200 : 6000;
-  const rng = mulberry32(445566);
+  const count = isMobile ? 2600 : 7200;
+  const rng = mulberry32(445599);
 
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(count * 3);
-  const seed = new Float32Array(count * 4); // x=lifeOffset, y=angle, z=radius, w=type (0=flame,0.6+=ember,0.85+=smoke)
+  const seed = new Float32Array(count * 4);
+  const slot = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     seed[i * 4] = rng();
     seed[i * 4 + 1] = rng() * Math.PI * 2;
     seed[i * 4 + 2] = rng();
     seed[i * 4 + 3] = rng();
+    slot[i] = i % 4;
   }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
+  geo.setAttribute('aSlot', new THREE.BufferAttribute(slot, 1));
 
   const vert = /* glsl */ `
     attribute vec4 aSeed;
+    attribute float aSlot;
     uniform float uTime;
     uniform float uStatic;
     uniform float uOpacity;
-    uniform vec3 uOrigin;
+    uniform vec3 uOrigins[4];
+    uniform float uOriginCount;
     varying float vLife;
     varying float vType;
+    varying float vActive;
     void main() {
-      float life = uStatic > 0.5 ? aSeed.x : fract(aSeed.x + uTime * (0.28 + aSeed.w * 0.25));
+      if (uOriginCount < 0.5) {
+        vActive = 0.0;
+        gl_PointSize = 0.0;
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        return;
+      }
+      vActive = 1.0;
+      int idx = int(mod(aSlot, max(1.0, uOriginCount)));
+      vec3 origin = uOrigins[0];
+      if (idx == 1) origin = uOrigins[1];
+      else if (idx == 2) origin = uOrigins[2];
+      else if (idx == 3) origin = uOrigins[3];
+
+      float life = uStatic > 0.5 ? aSeed.x : fract(aSeed.x + uTime * (0.32 + aSeed.w * 0.25));
       float kind = aSeed.w;
-      float rBase = sqrt(aSeed.z) * (kind > 0.8 ? 1.45 : kind > 0.6 ? 1.25 : 1.05);
-      float taper = kind > 0.8 ? (1.0 + life * 1.4) : (1.0 - life * 0.72);
+      float rBase = sqrt(aSeed.z) * (kind > 0.8 ? 1.55 : kind > 0.6 ? 1.3 : 1.12);
+      float taper = kind > 0.8 ? (1.0 + life * 1.45) : (1.0 - life * 0.72);
       float swayAngle = aSeed.y + sin(life * 5.0 + uTime * 1.6 + aSeed.x * 9.0) * 0.65;
 
       vec3 localPos;
-      if (kind < 0.6) {
-        // Buoyant curl-flame core
-        localPos = vec3(
-          cos(swayAngle) * rBase * taper,
-          0.12 + life * 2.55,
-          sin(swayAngle) * rBase * taper
-        );
-      } else if (kind < 0.84) {
-        // Rising incandescent embers
-        localPos = vec3(
-          cos(aSeed.y + life * 2.8) * (rBase + life * 0.9),
-          0.25 + life * 4.6,
-          sin(aSeed.y + life * 2.4) * (rBase + life * 0.9)
-        );
+      if (kind < 0.62) {
+        localPos = vec3(cos(swayAngle) * rBase * taper, 0.14 + life * 3.1, sin(swayAngle) * rBase * taper);
+      } else if (kind < 0.85) {
+        localPos = vec3(cos(aSeed.y + life * 2.8) * (rBase + life * 0.95), 0.28 + life * 5.2, sin(aSeed.y + life * 2.4) * (rBase + life * 0.95));
       } else {
-        // Dissipating crimson-grey smoke column
-        localPos = vec3(
-          cos(aSeed.y + life * 1.2) * (rBase * taper),
-          1.4 + life * 3.8,
-          sin(aSeed.y + life * 1.2) * (rBase * taper)
-        );
+        localPos = vec3(cos(aSeed.y + life * 1.2) * (rBase * taper), 1.6 + life * 4.2, sin(aSeed.y + life * 1.2) * (rBase * taper));
       }
 
-      vec3 worldPos = uOrigin + localPos;
+      vec4 mv = modelViewMatrix * vec4(origin + localPos, 1.0);
       vLife = life;
       vType = kind;
-      vec4 mv = modelViewMatrix * vec4(worldPos, 1.0);
-      float pSize = kind > 0.84 ? 105.0 : kind > 0.6 ? 42.0 : 62.0;
-      gl_PointSize = clamp((pSize * (0.7 + aSeed.z * 0.7) * uOpacity) / max(1.0, -mv.z), 1.4, 18.0);
+      float pSize = kind > 0.85 ? 120.0 : kind > 0.62 ? 56.0 : 96.0;
+      gl_PointSize = clamp((pSize * (0.72 + aSeed.z * 0.65) * uOpacity) / max(1.0, -mv.z), 1.6, 16.0);
       gl_Position = projectionMatrix * mv;
     }
   `;
@@ -588,22 +699,23 @@ export function buildFireConvectionSystem(isMobile: boolean): {
     uniform float uOpacity;
     varying float vLife;
     varying float vType;
+    varying float vActive;
     void main() {
+      if (vActive < 0.5) discard;
       float d = length(gl_PointCoord - 0.5);
       if (d > 0.5) discard;
       float soft = smoothstep(0.5, 0.04, d);
       vec3 col;
       float alpha;
-      if (vType < 0.6) {
-        // Hot amber-white base -> crimson tongue
-        col = mix(vec3(1.0, 0.92, 0.65), vec3(1.0, 0.23, 0.14), smoothstep(0.0, 0.72, vLife));
-        alpha = (1.0 - vLife) * smoothstep(0.0, 0.12, vLife) * 0.88;
-      } else if (vType < 0.84) {
-        col = mix(vec3(1.0, 0.68, 0.18), vec3(1.0, 0.22, 0.14), vLife);
-        alpha = (1.0 - vLife) * 0.92;
+      if (vType < 0.62) {
+        col = mix(vec3(1.0, 0.94, 0.68), vec3(1.0, 0.22, 0.14), smoothstep(0.0, 0.72, vLife));
+        alpha = (1.0 - vLife) * smoothstep(0.0, 0.1, vLife) * 0.96;
+      } else if (vType < 0.85) {
+        col = mix(vec3(1.0, 0.72, 0.2), vec3(1.0, 0.22, 0.14), vLife);
+        alpha = (1.0 - vLife) * 0.96;
       } else {
-        col = mix(vec3(0.52, 0.18, 0.18), vec3(0.32, 0.36, 0.44), vLife);
-        alpha = sin(vLife * 3.14159) * 0.22;
+        col = mix(vec3(0.58, 0.18, 0.18), vec3(0.36, 0.4, 0.48), vLife);
+        alpha = sin(vLife * 3.14159) * 0.26;
       }
       gl_FragColor = vec4(col, soft * alpha * uOpacity);
     }
@@ -616,7 +728,15 @@ export function buildFireConvectionSystem(isMobile: boolean): {
       uTime: { value: 0 },
       uStatic: { value: 0 },
       uOpacity: { value: 0 },
-      uOrigin: { value: new THREE.Vector3(3.7, 0, 3.0) },
+      uOrigins: {
+        value: [
+          new THREE.Vector3(0, 0.02, -3.45),
+          new THREE.Vector3(0, 0.02, -3.45),
+          new THREE.Vector3(0, 0.02, -3.45),
+          new THREE.Vector3(0, 0.02, -3.45),
+        ],
+      },
+      uOriginCount: { value: 1 },
     },
     transparent: true,
     depthWrite: false,
@@ -627,6 +747,7 @@ export function buildFireConvectionSystem(isMobile: boolean): {
   points.frustumCulled = false;
 
   return {
+    count,
     points,
     material,
     dispose: () => {
@@ -637,17 +758,79 @@ export function buildFireConvectionSystem(isMobile: boolean): {
 }
 
 /**
- * 5,000-particle desktop / 2,000 mobile liquid-light Dijkstra flow stream locked
- * strictly onto live polyline segments from evacuationGraph.ts.
+ * 10,500-particle desktop / 4,000 mobile continuous emerald Dijkstra flow stream
+ * PLUS glowing rounded-corner core guide lines & directional arrowheads/chevrons!
  */
-export function buildDijkstraFlowGeometry(routes: ComputedRoute[], isMobile: boolean): THREE.BufferGeometry {
-  const count = isMobile ? 2000 : 5000;
-  const rng = mulberry32(771122);
+export function buildDijkstraFlowSystem(
+  routes: ComputedRoute[],
+  isMobile: boolean
+): {
+  particleCount: number;
+  flowGeo: THREE.BufferGeometry;
+  guideGroup: THREE.Group;
+  disposeGuides: () => void;
+} {
+  const count = isMobile ? 4000 : 10500;
+  const rng = mulberry32(771199);
 
-  // Flatten all polyline edges weighted by length so density is uniform
   const edges: Array<{ ax: number; az: number; bx: number; bz: number; len: number; accum: number }> = [];
   let totalLen = 0;
+  const guideGroup = new THREE.Group();
+  const guideDisposables: Array<{ dispose: () => void }> = [];
+
+  const guideLineMat = new THREE.LineBasicMaterial({
+    color: '#34d399',
+    transparent: true,
+    opacity: 0.92,
+  });
+  const chevronMat = new THREE.MeshBasicMaterial({
+    color: '#ecfdf5',
+    transparent: true,
+    opacity: 0.95,
+    side: THREE.DoubleSide,
+  });
+  guideDisposables.push(guideLineMat, chevronMat);
+
+  // Small directional arrowhead triangle (points along +Z in local space)
+  const chevronGeo = new THREE.ConeGeometry(0.24, 0.52, 3);
+  chevronGeo.rotateX(Math.PI / 2);
+  guideDisposables.push(chevronGeo);
+
   for (const r of routes) {
+    if (r.points.length < 2) continue;
+
+    // Build crisp rounded-corner polyline guide curve
+    const curvePts: THREE.Vector3[] = [];
+    for (let i = 0; i < r.points.length; i++) {
+      const [px, pz] = r.points[i];
+      if (i > 0 && i < r.points.length - 1) {
+        const [ax, az] = r.points[i - 1];
+        const [bx, bz] = r.points[i + 1];
+        const v1x = px - ax, v1z = pz - az;
+        const v2x = bx - px, v2z = bz - pz;
+        const l1 = Math.hypot(v1x, v1z);
+        const l2 = Math.hypot(v2x, v2z);
+        const cut = Math.min(0.45, l1 * 0.3, l2 * 0.3);
+        const sX = px - (v1x / Math.max(l1, 0.01)) * cut;
+        const sZ = pz - (v1z / Math.max(l1, 0.01)) * cut;
+        const eX = px + (v2x / Math.max(l2, 0.01)) * cut;
+        const eZ = pz + (v2z / Math.max(l2, 0.01)) * cut;
+        const bez = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(sX, 0.36, sZ),
+          new THREE.Vector3(px, 0.36, pz),
+          new THREE.Vector3(eX, 0.36, eZ)
+        );
+        curvePts.push(...bez.getPoints(6));
+      } else {
+        curvePts.push(new THREE.Vector3(px, 0.36, pz));
+      }
+    }
+
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(curvePts);
+    guideDisposables.push(lineGeo);
+    guideGroup.add(new THREE.Line(lineGeo, guideLineMat));
+
+    // Place directional glowing chevrons along route edges pointing toward safe exit
     for (let i = 0; i < r.points.length - 1; i++) {
       const [ax, az] = r.points[i];
       const [bx, bz] = r.points[i + 1];
@@ -655,13 +838,20 @@ export function buildDijkstraFlowGeometry(routes: ComputedRoute[], isMobile: boo
       if (len < 0.01) continue;
       totalLen += len;
       edges.push({ ax, az, bx, bz, len, accum: totalLen });
+
+      if (len >= 2.1) {
+        const chev = new THREE.Mesh(chevronGeo, chevronMat);
+        chev.position.set((ax + bx) / 2, 0.44, (az + bz) / 2);
+        chev.rotation.y = Math.atan2(bx - ax, bz - az);
+        guideGroup.add(chev);
+      }
     }
   }
 
   const pos = new Float32Array(count * 3);
   const segA = new Float32Array(count * 3);
   const segB = new Float32Array(count * 3);
-  const flowMeta = new Float32Array(count * 4); // x=offset, y=spreadX, z=spreadY, w=speed
+  const flowMeta = new Float32Array(count * 4);
 
   if (edges.length > 0 && totalLen > 0) {
     for (let i = 0; i < count; i++) {
@@ -676,76 +866,92 @@ export function buildDijkstraFlowGeometry(routes: ComputedRoute[], isMobile: boo
       const i3 = i * 3;
       const i4 = i * 4;
       segA[i3] = edge.ax;
-      segA[i3 + 1] = 0.28;
+      segA[i3 + 1] = 0.36;
       segA[i3 + 2] = edge.az;
       segB[i3] = edge.bx;
-      segB[i3 + 1] = 0.28;
+      segB[i3 + 1] = 0.36;
       segB[i3 + 2] = edge.bz;
 
-      flowMeta[i4] = rng();                      // progress offset
-      flowMeta[i4 + 1] = (rng() - 0.5) * 0.24;   // ribbon width
-      flowMeta[i4 + 2] = (rng() - 0.5) * 0.16;   // ribbon height
-      flowMeta[i4 + 3] = (0.48 + rng() * 0.42) / Math.max(0.8, edge.len * 0.35);
+      flowMeta[i4] = rng();
+      flowMeta[i4 + 1] = (rng() - 0.5) * 0.36;
+      flowMeta[i4 + 2] = (rng() - 0.5) * 0.2;
+      flowMeta[i4 + 3] = (0.52 + rng() * 0.42) / Math.max(0.8, edge.len * 0.3);
     }
   }
 
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('aSegA', new THREE.BufferAttribute(segA, 3));
-  geo.setAttribute('aSegB', new THREE.BufferAttribute(segB, 3));
-  geo.setAttribute('aFlowMeta', new THREE.BufferAttribute(flowMeta, 4));
-  geo.computeBoundingSphere();
-  return geo;
+  const flowGeo = new THREE.BufferGeometry();
+  flowGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  flowGeo.setAttribute('aSegA', new THREE.BufferAttribute(segA, 3));
+  flowGeo.setAttribute('aSegB', new THREE.BufferAttribute(segB, 3));
+  flowGeo.setAttribute('aFlowMeta', new THREE.BufferAttribute(flowMeta, 4));
+  flowGeo.computeBoundingSphere();
+
+  return {
+    particleCount: edges.length > 0 ? count : 0,
+    flowGeo,
+    guideGroup,
+    disposeGuides: () => {
+      for (const d of guideDisposables) d.dispose();
+    },
+  };
 }
 
 /**
- * Dual-Laptop Cat6 Gigabit LAN streaming particle arc (Act 05).
+ * 6-Camera Cat6 Gigabit LAN streaming packet arcs.
  */
 export function buildLanPacketArc(isMobile: boolean): {
   points: THREE.Points;
   material: THREE.ShaderMaterial;
   dispose: () => void;
 } {
-  const count = isMobile ? 480 : 1100;
+  const count = isMobile ? 600 : 1400;
   const rng = mulberry32(314159);
   const geo = new THREE.BufferGeometry();
   const pos = new Float32Array(count * 3);
-  const meta = new Float32Array(count * 4); // x=offset, y=laneIndex(0..5), z=spread, w=size
+  const camSrcArr = new Float32Array(count * 3);
+  const meta = new Float32Array(count * 4);
+
   for (let i = 0; i < count; i++) {
+    const camIdx = i % CAMERAS.length;
+    const cam = CAMERAS[camIdx];
+    camSrcArr[i * 3] = cam.position[0];
+    camSrcArr[i * 3 + 1] = cam.position[1];
+    camSrcArr[i * 3 + 2] = cam.position[2];
+
     meta[i * 4] = rng();
-    meta[i * 4 + 1] = i % 6; // 6 cameras!
-    meta[i * 4 + 2] = (rng() - 0.5) * 0.18;
-    meta[i * 4 + 3] = 0.8 + rng() * 0.9;
+    meta[i * 4 + 1] = camIdx;
+    meta[i * 4 + 2] = (rng() - 0.5) * 0.22;
+    meta[i * 4 + 3] = 0.9 + rng() * 0.9;
   }
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aCamSrc', new THREE.BufferAttribute(camSrcArr, 3));
   geo.setAttribute('aMeta', new THREE.BufferAttribute(meta, 4));
 
   const vert = /* glsl */ `
+    attribute vec3 aCamSrc;
     attribute vec4 aMeta;
     uniform float uTime;
     uniform float uStatic;
-    uniform float uMode; // 0=standalone, 1=distributed, 2=failover
+    uniform float uMode;
     varying float vLane;
     varying float vFade;
     void main() {
-      float lane = aMeta.y;
-      // Camera source anchor inside building
-      vec3 camSrc = vec3(-5.0 + mod(lane, 3.0) * 5.0, 1.4, lane < 3.0 ? 2.6 : -2.6);
-      vec3 node1 = vec3(-9.2, 1.85, 0.9);
-      vec3 node2 = vec3(9.2, 1.85, -0.9);
+      float camIdx = aMeta.y;
+      vec3 node1 = vec3(-11.4, 2.0, 0.8);
+      vec3 node2 = vec3(11.4, 2.0, -0.8);
 
-      bool toNode2 = (uMode > 0.5 && uMode < 1.5 && lane >= 3.0);
+      bool toNode2 = (uMode > 0.5 && uMode < 1.5 && camIdx >= 3.0);
       vec3 dst = toNode2 ? node2 : node1;
 
-      float t = fract(aMeta.x + (uStatic > 0.5 ? 0.0 : uTime * (uMode > 1.5 ? 0.55 : 0.36)));
-      vec3 mid = (camSrc + dst) * 0.5 + vec3(0.0, 2.2 + mod(lane, 2.0) * 0.55, aMeta.z * 2.5);
-      vec3 p = mix(mix(camSrc, mid, t), mix(mid, dst, t), t);
+      float t = fract(aMeta.x + (uStatic > 0.5 ? 0.0 : uTime * (uMode > 1.5 ? 0.58 : 0.36)));
+      vec3 mid = (aCamSrc + dst) * 0.5 + vec3(0.0, 2.8 + mod(camIdx, 2.0) * 0.65, aMeta.z * 2.5);
+      vec3 p = mix(mix(aCamSrc, mid, t), mix(mid, dst, t), t);
       p.y += aMeta.z * 0.5;
 
-      vLane = toNode2 ? 1.0 : (uMode > 1.5 && lane >= 3.0 ? 2.0 : 0.0);
+      vLane = toNode2 ? 1.0 : (uMode > 1.5 && camIdx >= 3.0 ? 2.0 : 0.0);
       vFade = sin(t * 3.14159);
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
-      gl_PointSize = clamp((aMeta.w * 56.0) / max(1.0, -mv.z), 2.0, 11.5);
+      gl_PointSize = clamp((aMeta.w * 50.0) / max(1.0, -mv.z), 1.8, 9.5);
       gl_Position = projectionMatrix * mv;
     }
   `;
@@ -759,11 +965,11 @@ export function buildLanPacketArc(isMobile: boolean): {
       if (d > 0.5) discard;
       float soft = smoothstep(0.5, 0.05, d);
       vec3 col = vLane > 1.5
-        ? vec3(0.96, 0.62, 0.04)  // failover amber sweep back to Node 1
+        ? vec3(0.96, 0.62, 0.04)
         : vLane > 0.5
-          ? vec3(0.13, 0.86, 0.96) // Node 2 cyan stream
-          : vec3(0.24, 0.68, 1.0); // Node 1 cobalt stream
-      gl_FragColor = vec4(col + vec3(0.15 * soft), soft * vFade * uOpacity);
+          ? vec3(0.14, 0.9, 0.98)
+          : vec3(0.28, 0.72, 1.0);
+      gl_FragColor = vec4(col + vec3(0.18 * soft), soft * vFade * uOpacity);
     }
   `;
 
@@ -786,6 +992,79 @@ export function buildLanPacketArc(isMobile: boolean): {
 
   return {
     points,
+    material,
+    dispose: () => {
+      geo.dispose();
+      material.dispose();
+    },
+  };
+}
+
+/**
+ * Subtle architectural ground compass/datum rings, cardinal ticks, and outer
+ * footprint brackets at y = 0.01 for grounded close-up LiDAR presentation.
+ */
+export function buildGroundDatumOverlay(): {
+  lines: THREE.LineSegments;
+  material: THREE.LineBasicMaterial;
+  dispose: () => void;
+} {
+  const pts: number[] = [];
+  const y = 0.01;
+
+  const pushCircle = (r: number, segs: number, dashSkip = 0) => {
+    for (let i = 0; i < segs; i++) {
+      if (dashSkip > 0 && i % dashSkip === 0) continue;
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      pts.push(Math.cos(a0) * r, y, Math.sin(a0) * r, Math.cos(a1) * r, y, Math.sin(a1) * r);
+    }
+  };
+
+  // Concentric architectural datum rings framing the 18m × 11m mall footprint
+  pushCircle(11.6, 96, 0);
+  pushCircle(13.0, 96, 4);
+
+  // Subtle cardinal & diagonal compass radial ticks outside inner ring
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const isCardinal = i % 2 === 0;
+    const r0 = isCardinal ? 11.2 : 11.6;
+    const r1 = isCardinal ? 13.8 : 13.1;
+    pts.push(Math.cos(a) * r0, y, Math.sin(a) * r0, Math.cos(a) * r1, y, Math.sin(a) * r1);
+  }
+
+  // Crisp CAD corner framing brackets around the 18m × 11m mall base
+  const bx = BUILDING_DIMENSIONS.width / 2 + 0.9;
+  const bz = BUILDING_DIMENSIONS.depth / 2 + 0.9;
+  const arm = 1.65;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const x = sx * bx;
+      const z = sz * bz;
+      pts.push(x, y, z, x - sx * arm, y, z);
+      pts.push(x, y, z, x, y, z - sz * arm);
+    }
+  }
+
+  // Faint longitudinal/cross datum axes outside footprint only
+  pts.push(-14.2, y, 0, -bx - 0.6, y, 0);
+  pts.push(bx + 0.6, y, 0, 14.2, y, 0);
+  pts.push(0, y, -13.6, 0, y, -bz - 0.6);
+  pts.push(0, y, bz + 0.6, 0, y, 13.6);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const material = new THREE.LineBasicMaterial({
+    color: '#60a5fa',
+    transparent: true,
+    opacity: 0.11,
+    depthWrite: false,
+  });
+  const lines = new THREE.LineSegments(geo, material);
+
+  return {
+    lines,
     material,
     dispose: () => {
       geo.dispose();

@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { MotionConfig } from 'motion/react';
 import { ParticleTwinEngine } from './scene/ParticleTwinEngine';
+import { solveEvacuationRoutes } from './scene/evacuationGraph';
 import { OptionalExternalSceneSlot } from './components/kinetic/OptionalExternalSceneSlot';
 import { TacticalCursor } from './components/kinetic/TacticalCursor';
+import { BootPreloader } from './components/BootPreloader';
 import { Navbar } from './components/Navbar';
 import { ScrollProgressRail } from './components/ScrollProgressRail';
 import { OperatorLoginModal } from './components/OperatorLoginModal';
@@ -15,11 +17,13 @@ import { CascadeAIAct } from './sections/CascadeAIAct';
 import { EvacuationAct } from './sections/EvacuationAct';
 import { SearchComputeAct } from './sections/SearchComputeAct';
 import { LaunchCTAAct } from './sections/LaunchCTAAct';
+import { rivoxSynth } from './audio/rivoxSynth';
 import {
   ACTS,
   type AuthenticatedSession,
   type ComputeMode,
-  type HazardRoomId,
+  type HazardToggleId,
+  type ThreatPipelineType,
   type ThreatSimMode,
 } from './types/rivox';
 
@@ -29,11 +33,13 @@ export default function App() {
   const [activeActIndex, setActiveActIndex] = useState(0);
 
   const [threatSimMode, setThreatSimMode] = useState<ThreatSimMode>('normal');
-  const [activeHazardRoom, setActiveHazardRoom] = useState<HazardRoomId>('KITCHEN');
+  const [pipelineType, setPipelineType] = useState<ThreatPipelineType>('fire');
+  const [activeHazards, setActiveHazards] = useState<HazardToggleId[]>(['FOOD_COURT']);
   const [computeMode, setComputeMode] = useState<ComputeMode>('distributed');
   const [scanTriggerCount, setScanTriggerCount] = useState(0);
   const [scanStatus, setScanStatus] = useState<'idle' | 'scanning' | 'complete'>('idle');
 
+  const [audioEnabled, setAudioEnabled] = useState(false); // Strictly OFF by default
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
@@ -56,10 +62,9 @@ export default function App() {
   useEffect(() => {
     document.title = showConsole && session
       ? 'Operations Console | RIVOX 2.0'
-      : 'RIVOX 2.0 — Spatial Surveillance & Particle-Physics Evacuation Engine';
+      : 'RIVOX 2.0 — Spatial Surveillance & Emergency Decision Support';
   }, [showConsole, session]);
 
-  // Lenis inertia smooth scroll synced cleanly with rAF + fallback native tracking
   useEffect(() => {
     if (showConsole) {
       velocityRef.current = 0;
@@ -72,16 +77,22 @@ export default function App() {
       const p = Math.max(0, Math.min(1, window.scrollY / maxScroll));
       setScrollProgress(p);
 
-      const midY = window.innerHeight * 0.45;
+      // Robust viewport-overlap detection handles tall sticky scrollytelling stages (Acts 01 & 04) cleanly
+      const probeY = window.innerHeight * 0.45;
       let bestIdx = 0;
       let bestDist = Infinity;
       for (const act of ACTS) {
         const el = document.getElementById(act.id);
         if (!el) continue;
         const rect = el.getBoundingClientRect();
-        const centerDist = Math.abs(rect.top + rect.height / 2 - midY);
-        if (centerDist < bestDist) {
-          bestDist = centerDist;
+        if (rect.top <= probeY && rect.bottom >= probeY) {
+          bestIdx = act.index;
+          bestDist = 0;
+          break;
+        }
+        const edgeDist = Math.min(Math.abs(rect.top - probeY), Math.abs(rect.bottom - probeY));
+        if (edgeDist < bestDist) {
+          bestDist = edgeDist;
           bestIdx = act.index;
         }
       }
@@ -129,10 +140,18 @@ export default function App() {
 
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
   const handleScanComplete = useCallback(() => setScanStatus('complete'), []);
+  const handleShockwave = useCallback(() => rivoxSynth.playShockwave(), []);
+
+  const handleToggleAudio = () => {
+    const next = !audioEnabled;
+    setAudioEnabled(next);
+    rivoxSynth.setEnabled(next);
+  };
 
   const handleInitiateScan = () => {
     setScanStatus('scanning');
     setScanTriggerCount((c) => c + 1);
+    rivoxSynth.playShockwave();
     const target = document.getElementById('act-ingestion');
     if (target) {
       if (lenisRef.current && !reducedMotion && !motionPaused) {
@@ -146,6 +165,36 @@ export default function App() {
   const handleRetriggerScan = () => {
     setScanStatus('scanning');
     setScanTriggerCount((c) => c + 1);
+    rivoxSynth.playShockwave();
+  };
+
+  const handleThreatModeChange = (next: ThreatSimMode) => {
+    setThreatSimMode(next);
+    rivoxSynth.playTick(next === 'confirmed_threat' ? 420 : next === 'false_alarm' ? 580 : 720);
+  };
+
+  const handlePipelineTypeChange = (next: ThreatPipelineType) => {
+    setPipelineType(next);
+    rivoxSynth.playTick(next === 'violence' ? 680 : 540);
+  };
+
+  const handleComputeModeChange = (next: ComputeMode) => {
+    setComputeMode(next);
+    rivoxSynth.playTick(next === 'failover' ? 380 : next === 'distributed' ? 780 : 620);
+  };
+
+  const handleToggleHazard = (id: HazardToggleId) => {
+    setActiveHazards((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      const sol = solveEvacuationRoutes(next);
+      rivoxSynth.playRouteChime(sol.allExitsCompromised);
+      return next;
+    });
+  };
+
+  const handleResetHazards = () => {
+    setActiveHazards([]);
+    rivoxSynth.playRouteChime(false);
   };
 
   const handleAuthenticated = (nextSession: AuthenticatedSession) => {
@@ -179,8 +228,9 @@ export default function App() {
         <TacticalCursor enabled={!motionDisabled} />
         <ConsoleHandoffView
           session={session}
-          initialHazardRoom={activeHazardRoom}
-          onHazardRoomChange={setActiveHazardRoom}
+          activeHazards={activeHazards}
+          onToggleHazard={handleToggleHazard}
+          onResetHazards={handleResetHazards}
           onLogout={handleLogout}
           onBackToShowcase={handleBackToShowcase}
         />
@@ -191,47 +241,37 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-[100svh] bg-[#05070c] text-[#f4f6fb]">
-        {/* Skip link */}
+        <BootPreloader sceneReady={sceneReady} reducedMotion={reducedMotion} />
+
         <a href="#hero-heading" className="skip-link visually-hidden">
           Skip to main content
         </a>
 
-        {/* Procedural subtle film grain */}
         <div className="film-grain" aria-hidden="true" />
-
-        {/* Spring-damped desktop crosshair coordinate cursor */}
         <TacticalCursor enabled={!motionDisabled} />
 
-        {/* Initial 3D hydration hairline bar */}
-        <div
-          className={`fixed top-[68px] inset-x-0 z-50 h-px pointer-events-none transition-opacity duration-500 ${
-            sceneReady ? 'opacity-0' : 'opacity-100'
-          }`}
-          aria-hidden={sceneReady}
-        >
-          <div className="h-full bg-[#38bdf8] w-full motion-safe:animate-pulse" />
-        </div>
-
-        {/* 60,000-Particle Custom GLSL WebGL Engine (with optional local Spline/Rive seam) */}
         <OptionalExternalSceneSlot>
           <ParticleTwinEngine
             scrollProgress={scrollProgress}
-            activeHazardRoom={activeHazardRoom}
+            activeHazards={activeHazards}
             threatSimMode={threatSimMode}
+            pipelineType={pipelineType}
             computeMode={computeMode}
             scanTriggerCount={scanTriggerCount}
             reducedMotion={reducedMotion}
             motionPaused={motionPaused}
             onReady={handleSceneReady}
             onScanComplete={handleScanComplete}
+            onShockwave={handleShockwave}
           />
         </OptionalExternalSceneSlot>
 
-        {/* Minimal Swiss Editorial Header */}
         <Navbar
           activeActIndex={activeActIndex}
           motionPaused={motionPaused}
           onToggleMotion={() => setMotionPaused((p) => !p)}
+          audioEnabled={audioEnabled}
+          onToggleAudio={handleToggleAudio}
           onOpenLogin={() => setLoginOpen(true)}
           session={session}
           onOpenConsole={() => {
@@ -241,10 +281,8 @@ export default function App() {
           }}
         />
 
-        {/* Subtle Left-Rail Act Progress */}
         <ScrollProgressRail activeActIndex={activeActIndex} scrollProgress={scrollProgress} />
 
-        {/* 7-Act Borderless Swiss Scroll Narrative */}
         <main className="relative z-10">
           <HeroAct
             onInitiateScan={handleInitiateScan}
@@ -258,16 +296,19 @@ export default function App() {
 
           <CascadeAIAct
             mode={threatSimMode}
-            onModeChange={setThreatSimMode}
+            onModeChange={handleThreatModeChange}
+            pipelineType={pipelineType}
+            onPipelineTypeChange={handlePipelineTypeChange}
             reducedMotion={motionDisabled}
           />
 
           <EvacuationAct
-            activeHazardRoom={activeHazardRoom}
-            onSelectHazardRoom={setActiveHazardRoom}
+            activeHazards={activeHazards}
+            onToggleHazard={handleToggleHazard}
+            onResetHazards={handleResetHazards}
           />
 
-          <SearchComputeAct computeMode={computeMode} onComputeModeChange={setComputeMode} />
+          <SearchComputeAct computeMode={computeMode} onComputeModeChange={handleComputeModeChange} />
 
           <LaunchCTAAct
             onOpenLogin={() => setLoginOpen(true)}
@@ -282,7 +323,6 @@ export default function App() {
           />
         </main>
 
-        {/* Role-Gated Native <dialog> Operator Login */}
         <OperatorLoginModal
           open={loginOpen}
           onClose={() => setLoginOpen(false)}

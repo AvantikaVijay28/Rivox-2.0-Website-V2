@@ -334,16 +334,12 @@ h1[tabindex="-1"]:focus {
   text-decoration: none;
 }
 
-/* Scrollspy native CSS progressive enhancement */
-.rivox-rail-nav {
-  scroll-target-group: auto;
-}
-
-.rivox-rail-link:is(:target-current, .target-current) {
+/* Scrollspy rail active state synced cleanly via React .target-current (zero LightningCSS warnings) */
+.rivox-rail-link.target-current {
   color: var(--text-primary);
 }
 
-.rivox-rail-link:is(:target-current, .target-current) .rail-pip {
+.rivox-rail-link.target-current .rail-pip {
   background-color: var(--accent-scan);
   border-color: var(--accent-scan);
   transform: scale(1.2);

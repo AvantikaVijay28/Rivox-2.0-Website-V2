@@ -7,13 +7,13 @@ const BRANCHES = [
     accent: 'text-[#22d3ee]',
     name: 'WebRTC → Live Wall',
     spec: 'iGPU decode · 0 MB VRAM',
-    note: 'Operator wall pulls directly from MediaMTX without duplicating RTSP streams.',
+    note: 'All 6 mall feeds stream directly to the operator wall without duplicating RTSP pulls.',
   },
   {
     code: '02',
     accent: 'text-[#f59e0b]',
     name: '10s H.264 Ring Buffer',
-    spec: '~15 MB RAM / 6 cams · 0% GPU',
+    spec: '~10–20 MB RAM / 6 cams · 0% GPU',
     note: 'Pre-incident context stays compressed in RAM for instant verifier clip slicing.',
   },
   {
@@ -21,7 +21,7 @@ const BRANCHES = [
     accent: 'text-[#10b981]',
     name: 'RTSP → AI Worker',
     spec: 'Latest-frame drop buffer',
-    note: 'Zero backlog queue so spatial detections track real-time motion sub-second.',
+    note: 'Zero backlog queue so detections track real-time concourse activity sub-second.',
   },
 ];
 
@@ -30,32 +30,32 @@ export function TwinSensorsAct() {
     <section
       id="act-twin"
       tabIndex={-1}
-      className="relative min-h-[100svh] w-full flex items-end lg:items-center py-24 px-5 sm:px-8 lg:pl-28 lg:pr-12"
+      className="relative min-h-[100svh] w-full flex items-end lg:items-center py-24 px-5 sm:px-8 lg:pl-[68px] lg:pr-8 xl:pr-10"
     >
-      {/* Right-side directional scrim for alternating Swiss editorial rhythm */}
-      <div className="hidden lg:block absolute inset-y-0 right-0 w-[52%] edge-scrim-right pointer-events-none" aria-hidden="true" />
+      <div className="hidden lg:block absolute inset-y-0 right-0 w-[38%] edge-scrim-right pointer-events-none" aria-hidden="true" />
 
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto grid lg:grid-cols-12 gap-8 items-center">
-        {/* Open LEFT side showcasing extruded 3D LiDAR twin + volumetric photon cones */}
-        <div className="hidden lg:block lg:col-span-6 pointer-events-none" aria-hidden="true" />
-
-        <div className="lg:col-span-6 xl:col-span-5 xl:col-start-8">
+      <div className="relative z-10 w-full max-w-[1600px] mx-auto flex items-center">
+        <div
+          data-text-zone="true"
+          data-text-side="right"
+          className="w-full lg:ml-auto lg:max-w-[385px] xl:max-w-[405px] 2xl:max-w-[425px]"
+        >
           <p className="font-mono-tech text-[11px] tracking-[0.18em] text-[#22d3ee] uppercase mb-4">
-            <DecryptedText text="02 / SPATIAL TWIN & MEDIAMTX" />
+            <DecryptedText text="02 / 6-CAMERA MALL TWIN & MEDIAMTX" />
           </p>
 
           <SplitTextReveal
             as="h2"
-            className="font-display font-bold text-[#f4f6fb] text-[2.2rem] sm:text-[3.1rem] lg:text-[3.55rem] leading-[0.95] tracking-[-0.035em] mb-5"
+            className="font-display font-bold text-[#f4f6fb] text-[2.15rem] sm:text-[2.9rem] lg:text-[clamp(2.25rem,3.1vw,3.15rem)] leading-[0.96] tracking-[-0.035em] mb-5"
             segments={[
-              { text: 'Single Link.' },
+              { text: 'Six Cameras.' },
               { text: 'Three-Way', serif: true, className: 'font-normal text-[#22d3ee]' },
               { text: 'Photon Fan-Out.' },
             ]}
           />
 
           <p className="text-[0.9375rem] sm:text-base text-[#cbd5e1] lg:text-[#9eaac0] leading-relaxed max-w-[46ch] mb-7">
-            Staggered spring waves extrude walls, amber doors, and cyan glass while four corner cameras cast volumetric photon FOV cones. Each feed ingests once at <strong className="text-[#f4f6fb] font-medium">720p @ 15 FPS</strong> via MediaMTX:
+            Six indoor zones (<span className="text-[#f4f6fb]">Concourse, Food Court, West/East Retail, Service Corridor, Security Hub</span>) monitored by <strong className="text-[#f4f6fb] font-medium">CAM-01 → CAM-06</strong> at <strong className="text-[#f4f6fb] font-medium">720p @ 15 FPS</strong> via MediaMTX:
           </p>
 
           <ul className="divide-y divide-white/10 hairline-t hairline-b">
@@ -78,15 +78,15 @@ export function TwinSensorsAct() {
           <div className="mt-6 flex flex-wrap gap-5 font-mono-tech text-[10px] tracking-[0.14em] uppercase text-[#8994ab]">
             <span className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#f59e0b]" aria-hidden="true" />
-              Doors
+              Portals
             </span>
             <span className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]" aria-hidden="true" />
-              FOV Cones
+              6 FOV Cones
             </span>
             <span className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" aria-hidden="true" />
-              Safe Exits
+              3 Tagged Exits
             </span>
           </div>
         </div>

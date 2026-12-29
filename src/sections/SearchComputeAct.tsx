@@ -19,7 +19,7 @@ interface QueryResolution {
 
 const PRESET_QUERIES = [
   'Confirmed fire alerts & blocked exits',
-  'Cameras covering North Exit',
+  'Cameras covering East & North Exit',
   'Unresolved incidents last 10m',
 ];
 
@@ -29,7 +29,7 @@ function evaluateQuery(raw: string): QueryResolution {
     return {
       status: 'empty',
       query: raw,
-      guidance: 'Enter a zone, camera ID, exit, or Fire/Smoke / Violence/Fight question to extract strict JSON filters.',
+      guidance: 'Enter a mall zone, camera ID (CAM-01..06), exit, or Fire/Smoke / Violence/Fight question to extract strict JSON filters.',
     };
   }
   if (q.includes('fire') || (q.includes('exit') && q.includes('blocked'))) {
@@ -39,30 +39,36 @@ function evaluateQuery(raw: string): QueryResolution {
       filters: { hazard_class: 'fire_smoke', status: 'confirmed', include_blocked_exits: true },
       matches: [
         {
-          id: 'INC-204',
-          zone: 'KITCHEN · CAM-02',
-          summary: 'Confirmed flame persistence (88%). Kitchen sealed; Main & North exits open.',
-          clip: 'ringbuf_cam02_204.mp4',
+          id: 'INC-304',
+          zone: 'FOOD COURT · CAM-02',
+          summary: 'Confirmed flame persistence (88%). North Exit sealed; Main & East exits open.',
+          clip: 'ringbuf_cam02_304.mp4',
         },
         {
-          id: 'INC-198',
-          zone: 'STUDY · CAM-04',
-          summary: 'Simulation benchmark: Study sealed, North Exit blocked, egress routed South.',
-          clip: 'ringbuf_cam04_198.mp4',
+          id: 'INC-298',
+          zone: 'EAST RETAIL · CAM-04',
+          summary: 'Smoke spill simulation: East Exit compromised, concourse funneled South to Main Exit.',
+          clip: 'ringbuf_cam04_298.mp4',
         },
       ],
     };
   }
-  if (q.includes('north') || q.includes('cam-04') || q.includes('camera')) {
+  if (q.includes('north') || q.includes('east') || q.includes('cam-') || q.includes('camera')) {
     return {
       status: 'match',
       query: raw,
-      filters: { entity: 'camera', target_exit: 'NORTH_EXIT', spatial_index: 'canonical_json' },
+      filters: { entity: 'camera', target_exits: 'NORTH_EXIT|EAST_EXIT', spatial_index: 'canonical_json' },
       matches: [
         {
+          id: 'CAM-02',
+          zone: 'FOOD COURT N → NORTH EXIT',
+          summary: 'Primary coverage of North Exit portal (720p @ 15 FPS · Node 01).',
+          clip: 'live://mediamtx/cam-02',
+        },
+        {
           id: 'CAM-04',
-          zone: 'STUDY SE → NORTH EXIT',
-          summary: 'Primary coverage of North Exit portal (720p @ 15 FPS via MediaMTX).',
+          zone: 'EAST RETAIL NE → EAST EXIT',
+          summary: 'Primary coverage of East Exit portal (720p @ 15 FPS · Node 02).',
           clip: 'live://mediamtx/cam-04',
         },
       ],
@@ -75,16 +81,16 @@ function evaluateQuery(raw: string): QueryResolution {
       filters: { window: 'PT10M', state: 'unresolved', classes: 'fire_smoke|violence_fight' },
       matches: [
         {
-          id: 'INC-204',
-          zone: 'KITCHEN · CAM-02',
+          id: 'INC-304',
+          zone: 'FOOD COURT · CAM-02',
           summary: 'Active fire verification awaiting operator acknowledgment (2m ago).',
-          clip: 'ringbuf_cam02_204.mp4',
+          clip: 'ringbuf_cam02_304.mp4',
         },
         {
-          id: 'EVT-199',
-          zone: 'LIVING ROOM · CAM-01',
-          summary: 'Filtered violence candidate — dismissed by temporal verifier (19%).',
-          clip: 'audit://dismissed/199',
+          id: 'EVT-299',
+          zone: 'WEST RETAIL · CAM-03',
+          summary: 'Filtered violence candidate — passed MOG2 gate, dismissed by 224×224 ROI check (19%).',
+          clip: 'audit://dismissed/299',
         },
       ],
     };
@@ -92,7 +98,7 @@ function evaluateQuery(raw: string): QueryResolution {
   return {
     status: 'empty',
     query: raw,
-    guidance: `No deterministic spatial records matched "${raw.trim()}". RIVOX asks for clarification rather than hallucinating an incident.`,
+    guidance: `No deterministic mall records matched "${raw.trim()}". RIVOX asks for clarification rather than hallucinating an incident.`,
   };
 }
 
@@ -105,7 +111,7 @@ const COMPUTE_SPECS: Record<
     split: '6 + 0',
     ram: '~9.0–11.5 GB RAM',
     link: 'Local SQLite WAL',
-    detail: 'All 6 camera streams terminate on NODE 01 · COMMAND.',
+    detail: 'All 6 mall cameras (CAM-01..06) terminate directly on NODE 01 · COMMAND.',
     tone: 'text-[#f4f6fb]',
   },
   distributed: {
@@ -113,7 +119,7 @@ const COMPUTE_SPECS: Record<
     split: '3 + 3',
     ram: '~6.8–8.5 GB RAM / node',
     link: '10s Heartbeat · OK (2 ms)',
-    detail: 'Streams split cleanly across NODE 01 · COMMAND and NODE 02 · EDGE.',
+    detail: 'CAM-01..03 run on NODE 01 · COMMAND; CAM-04..06 shard cleanly onto NODE 02 · EDGE.',
     tone: 'text-[#22d3ee]',
   },
   failover: {
@@ -121,7 +127,7 @@ const COMPUTE_SPECS: Record<
     split: '6 + 0 (recovered)',
     ram: '~9.4–11.8 GB RAM (Node 1)',
     link: 'Heartbeat lost > 10s · Reclaimed',
-    detail: 'NODE 02 scatters; all 3 orphaned streams sweep seamlessly back to NODE 01.',
+    detail: 'NODE 02 scatters; CAM-04..06 sweep seamlessly back to NODE 01 within 10s.',
     tone: 'text-[#f59e0b]',
   },
 };
@@ -150,18 +156,17 @@ export function SearchComputeAct({ computeMode, onComputeModeChange }: SearchCom
     <section
       id="act-search"
       tabIndex={-1}
-      className="relative min-h-[100svh] w-full flex flex-col justify-center py-24 px-5 sm:px-8 lg:pl-28 lg:pr-12"
+      className="relative min-h-[100svh] w-full flex flex-col justify-center py-24 px-5 sm:px-8 lg:pl-[84px] lg:pr-12"
     >
-      {/* Subtle full-width readability wash over isometric particle overview */}
       <div
-        className="absolute inset-0 bg-gradient-to-b from-[#05070c]/20 via-[#05070c]/72 to-[#05070c]/50 pointer-events-none"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(5,7,12,0.88)_0%,rgba(5,7,12,0.68)_65%,rgba(5,7,12,0.45)_100%)] pointer-events-none"
         aria-hidden="true"
       />
 
       <div className="relative z-10 w-full max-w-[1440px] mx-auto">
         <div className="mb-10 max-w-2xl">
           <p className="font-mono-tech text-[11px] tracking-[0.18em] text-[#22d3ee] uppercase mb-4">
-            <DecryptedText text="05 / GROUNDED SEARCH & DUAL-NODE FAILOVER" />
+            <DecryptedText text="05 / GROUNDED SEARCH & 3+3 FAILOVER" />
           </p>
           <SplitTextReveal
             as="h2"
@@ -169,14 +174,12 @@ export function SearchComputeAct({ computeMode, onComputeModeChange }: SearchCom
             segments={[
               { text: 'Zero-Hallucination Logs.' },
               { text: 'Elastic', serif: true, className: 'font-normal text-[#22d3ee]' },
-              { text: 'LAN Resilience.' },
+              { text: '3+3 Resilience.' },
             ]}
           />
         </div>
 
-        {/* Pure hairline 2-column Swiss split — ZERO card borders/boxes */}
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 pt-8 hairline-t">
-          {/* LEFT: Grounded NL Investigation */}
           <div className="lg:pr-10 lg:hairline-r min-w-0">
             <h3 className="font-mono-tech text-[11px] tracking-[0.16em] uppercase text-[#f4f6fb] mb-4 flex items-center gap-2">
               <Search className="w-3.5 h-3.5 text-[#38bdf8]" aria-hidden="true" />
@@ -197,7 +200,7 @@ export function SearchComputeAct({ computeMode, onComputeModeChange }: SearchCom
                     value={queryText}
                     onChange={(e) => setQueryText(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder="Confirmed fire alerts, North Exit, cameras…"
+                    placeholder="Food Court, East Exit, CAM-04…"
                     className="swiss-input"
                   />
                 </div>
@@ -233,7 +236,7 @@ export function SearchComputeAct({ computeMode, onComputeModeChange }: SearchCom
               </button>
             </div>
 
-            <div className="pt-5 hairline-t min-h-[168px]" aria-live="polite">
+            <div className="pt-5 hairline-t min-h-[176px]" aria-live="polite">
               {res.status === 'empty' ? (
                 <div className="flex items-start gap-3">
                   <AlertCircle className="w-4 h-4 text-[#f59e0b] shrink-0 mt-0.5" aria-hidden="true" />
@@ -272,17 +275,16 @@ export function SearchComputeAct({ computeMode, onComputeModeChange }: SearchCom
             </div>
           </div>
 
-          {/* RIGHT: Dual-Laptop Compute & Failover */}
           <div className="min-w-0 flex flex-col">
             <h3 className="font-mono-tech text-[11px] tracking-[0.16em] uppercase text-[#f4f6fb] mb-5">
-              Elastic Compute Topology (Cat6 LAN)
+              Elastic 6-Camera Topology (Cat6 LAN)
             </h3>
 
             <div role="group" aria-label="Compute node topology" className="flex flex-wrap gap-x-6 gap-y-2 hairline-b mb-6">
               {(
                 [
-                  { id: 'standalone', label: 'Standalone (1)' },
-                  { id: 'distributed', label: 'Distributed (2)' },
+                  { id: 'standalone', label: 'Standalone (6+0)' },
+                  { id: 'distributed', label: 'Distributed (3+3)' },
                   { id: 'failover', label: 'Cut Node 2 Link' },
                 ] as const
               ).map((opt) => {

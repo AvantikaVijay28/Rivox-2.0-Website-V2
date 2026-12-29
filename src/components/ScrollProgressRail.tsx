@@ -9,7 +9,7 @@ export function ScrollProgressRail({ activeActIndex, scrollProgress }: ScrollPro
   return (
     <nav
       aria-label="Scroll acts"
-      className="rivox-rail-nav fixed left-5 lg:left-7 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-start"
+      className="rivox-rail-nav fixed left-3.5 lg:left-5 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col items-start"
     >
       <div className="relative pl-5 flex flex-col gap-5">
         <div

@@ -37,7 +37,7 @@ export function LaunchCTAAct({
       tabIndex={-1}
       className="relative min-h-[96svh] w-full flex flex-col justify-end pt-36 pb-0"
     >
-      <div className="relative z-10 w-full edge-scrim-bottom pt-20 pb-12 px-5 sm:px-8 lg:pl-28 lg:pr-12">
+      <div className="relative z-10 w-full bg-gradient-to-t from-[#05070c] via-[#05070c]/88 to-transparent pt-28 pb-12 px-5 sm:px-8 lg:pl-[84px] lg:pr-12">
         <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           <div className="max-w-3xl">
             <p className="font-mono-tech text-[11px] tracking-[0.18em] text-[#10b981] uppercase mb-4">

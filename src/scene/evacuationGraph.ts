@@ -1,15 +1,16 @@
-import type { ExitId, HazardRoomId, RoomId } from '../types/rivox';
+import type { ExitId, HazardToggleId, ZoneId } from '../types/rivox';
 
 export interface GraphNode {
   id: string;
   x: number;
   z: number;
-  roomId: RoomId | 'EXIT';
+  zoneId: ZoneId | 'EXIT';
   exitId?: ExitId;
 }
 
 export interface ComputedRoute {
-  originRoom: RoomId;
+  originZone: ZoneId;
+  originLabel: string;
   exitId: ExitId;
   nodeIds: string[];
   points: Array<[number, number]>;
@@ -17,98 +18,123 @@ export interface ComputedRoute {
 }
 
 export interface EvacuationSolution {
-  blockedRoom: HazardRoomId;
+  activeHazards: HazardToggleId[];
   blockedNodes: string[];
   activeExits: ExitId[];
   blockedExits: ExitId[];
+  allExitsCompromised: boolean;
   routes: ComputedRoute[];
+  shortestPathMeters: number;
   longestPathMeters: number;
   averagePathMeters: number;
-  recalculatedSummary: string;
+  summary: string;
 }
 
 /**
  * Deterministic spatial navigation graph aligned precisely with door centers
- * from canonicalBuilding.ts so glowing 3D routes pass through amber door frames
- * with zero wall clipping.
+ * of the 6-zone, 3-exit indoor mall concourse (canonicalBuilding.ts).
  */
 const GRAPH_NODES: Record<string, GraphNode> = {
-  BEDROOM: { id: 'BEDROOM', x: -3.4, z: -2.9, roomId: 'BEDROOM' },
-  STUDY: { id: 'STUDY', x: 3.25, z: -2.9, roomId: 'STUDY' },
-  CORRIDOR_W: { id: 'CORRIDOR_W', x: -3.3, z: 0.1, roomId: 'CORRIDOR' },
-  CORRIDOR_E: { id: 'CORRIDOR_E', x: 3.25, z: 0.1, roomId: 'CORRIDOR' },
-  LIVING_ROOM: { id: 'LIVING_ROOM', x: -3.3, z: 3.0, roomId: 'LIVING_ROOM' },
-  KITCHEN: { id: 'KITCHEN', x: 3.3, z: 2.35, roomId: 'KITCHEN' },
+  WEST_RETAIL: { id: 'WEST_RETAIL', x: -6.1, z: -3.45, zoneId: 'WEST_RETAIL' },
+  FOOD_COURT: { id: 'FOOD_COURT', x: 0.0, z: -3.45, zoneId: 'FOOD_COURT' },
+  EAST_RETAIL: { id: 'EAST_RETAIL', x: 6.1, z: -3.45, zoneId: 'EAST_RETAIL' },
+  CONCOURSE_W: { id: 'CONCOURSE_W', x: -6.0, z: 0.2, zoneId: 'CENTRAL_CONCOURSE' },
+  CONCOURSE_C: { id: 'CONCOURSE_C', x: 0.0, z: 0.2, zoneId: 'CENTRAL_CONCOURSE' },
+  CONCOURSE_E: { id: 'CONCOURSE_E', x: 6.0, z: 0.2, zoneId: 'CENTRAL_CONCOURSE' },
+  SOUTH_VESTIBULE: { id: 'SOUTH_VESTIBULE', x: 0.0, z: 3.65, zoneId: 'CENTRAL_CONCOURSE' },
+  SERVICE_CORRIDOR: { id: 'SERVICE_CORRIDOR', x: -5.7, z: 3.65, zoneId: 'SERVICE_CORRIDOR' },
+  SECURITY_HUB: { id: 'SECURITY_HUB', x: 5.7, z: 3.65, zoneId: 'SECURITY_HUB' },
+  NORTH_EXIT_APPROACH: { id: 'NORTH_EXIT_APPROACH', x: 0.0, z: -5.1, zoneId: 'FOOD_COURT' },
 
-  // Door waypoints (strictly centered in wall openings)
-  D_BS: { id: 'D_BS', x: -0.5, z: -2.9, roomId: 'CORRIDOR' },
-  D_BC: { id: 'D_BC', x: -3.4, z: -0.8, roomId: 'CORRIDOR' },
-  D_SC: { id: 'D_SC', x: 3.25, z: -0.8, roomId: 'CORRIDOR' },
-  D_LC: { id: 'D_LC', x: -3.3, z: 1.0, roomId: 'CORRIDOR' },
-  D_KC: { id: 'D_KC', x: 3.6, z: 1.0, roomId: 'CORRIDOR' },
-  D_LK: { id: 'D_LK', x: 0.4, z: 3.0, roomId: 'CORRIDOR' },
+  // Door waypoints centered in wall openings
+  D_WC: { id: 'D_WC', x: -6.1, z: -1.4, zoneId: 'CENTRAL_CONCOURSE' },
+  D_FC: { id: 'D_FC', x: 0.0, z: -1.4, zoneId: 'CENTRAL_CONCOURSE' },
+  D_EC: { id: 'D_EC', x: 6.1, z: -1.4, zoneId: 'CENTRAL_CONCOURSE' },
+  D_WF: { id: 'D_WF', x: -3.2, z: -3.45, zoneId: 'CENTRAL_CONCOURSE' },
+  D_FE: { id: 'D_FE', x: 3.2, z: -3.45, zoneId: 'CENTRAL_CONCOURSE' },
+  D_SVC: { id: 'D_SVC', x: -5.8, z: 1.8, zoneId: 'CENTRAL_CONCOURSE' },
+  D_SV_S: { id: 'D_SV_S', x: -2.4, z: 3.65, zoneId: 'CENTRAL_CONCOURSE' },
+  D_SHC: { id: 'D_SHC', x: 5.7, z: 1.8, zoneId: 'CENTRAL_CONCOURSE' },
+  D_SH_S: { id: 'D_SH_S', x: 2.4, z: 3.65, zoneId: 'CENTRAL_CONCOURSE' },
 
-  // Exterior exit targets
-  MAIN_EXIT: { id: 'MAIN_EXIT', x: -3.3, z: 6.15, roomId: 'EXIT', exitId: 'MAIN_EXIT' },
-  NORTH_EXIT: { id: 'NORTH_EXIT', x: 3.25, z: -6.15, roomId: 'EXIT', exitId: 'NORTH_EXIT' },
+  // 3 Exterior Exits
+  MAIN_EXIT: { id: 'MAIN_EXIT', x: 0.0, z: 6.75, zoneId: 'EXIT', exitId: 'MAIN_EXIT' },
+  NORTH_EXIT: { id: 'NORTH_EXIT', x: 0.0, z: -6.75, zoneId: 'EXIT', exitId: 'NORTH_EXIT' },
+  EAST_EXIT: { id: 'EAST_EXIT', x: 10.35, z: 0.1, zoneId: 'EXIT', exitId: 'EAST_EXIT' },
 };
 
 const RAW_EDGES: Array<[string, string]> = [
-  ['BEDROOM', 'D_BS'],
-  ['D_BS', 'STUDY'],
-  ['BEDROOM', 'D_BC'],
-  ['D_BC', 'CORRIDOR_W'],
-  ['STUDY', 'D_SC'],
-  ['D_SC', 'CORRIDOR_E'],
-  ['CORRIDOR_W', 'CORRIDOR_E'],
-  ['CORRIDOR_W', 'D_LC'],
-  ['D_LC', 'LIVING_ROOM'],
-  ['CORRIDOR_E', 'D_KC'],
-  ['D_KC', 'KITCHEN'],
-  ['LIVING_ROOM', 'D_LK'],
-  ['D_LK', 'KITCHEN'],
-  ['LIVING_ROOM', 'MAIN_EXIT'],
-  ['STUDY', 'NORTH_EXIT'],
+  ['WEST_RETAIL', 'D_WC'],
+  ['D_WC', 'CONCOURSE_W'],
+  ['WEST_RETAIL', 'D_WF'],
+  ['D_WF', 'FOOD_COURT'],
+  ['FOOD_COURT', 'NORTH_EXIT_APPROACH'],
+  ['NORTH_EXIT_APPROACH', 'NORTH_EXIT'],
+  ['FOOD_COURT', 'D_FC'],
+  ['D_FC', 'CONCOURSE_C'],
+  ['FOOD_COURT', 'D_FE'],
+  ['D_FE', 'EAST_RETAIL'],
+  ['EAST_RETAIL', 'D_EC'],
+  ['D_EC', 'CONCOURSE_E'],
+  ['CONCOURSE_W', 'CONCOURSE_C'],
+  ['CONCOURSE_C', 'CONCOURSE_E'],
+  ['CONCOURSE_E', 'EAST_EXIT'],
+  ['CONCOURSE_W', 'D_SVC'],
+  ['D_SVC', 'SERVICE_CORRIDOR'],
+  ['SERVICE_CORRIDOR', 'D_SV_S'],
+  ['D_SV_S', 'SOUTH_VESTIBULE'],
+  ['CONCOURSE_C', 'SOUTH_VESTIBULE'],
+  ['SOUTH_VESTIBULE', 'MAIN_EXIT'],
+  ['CONCOURSE_E', 'D_SHC'],
+  ['D_SHC', 'SECURITY_HUB'],
+  ['SECURITY_HUB', 'D_SH_S'],
+  ['D_SH_S', 'SOUTH_VESTIBULE'],
 ];
 
 const ADJACENCY: Record<string, Array<{ to: string; weight: number }>> = {};
-
-for (const key of Object.keys(GRAPH_NODES)) {
-  ADJACENCY[key] = [];
-}
-
+for (const key of Object.keys(GRAPH_NODES)) ADJACENCY[key] = [];
 for (const [a, b] of RAW_EDGES) {
   const na = GRAPH_NODES[a];
   const nb = GRAPH_NODES[b];
-  const dist = Math.hypot(nb.x - na.x, nb.z - na.z);
-  ADJACENCY[a].push({ to: b, weight: dist });
-  ADJACENCY[b].push({ to: a, weight: dist });
+  const weight = Math.hypot(nb.x - na.x, nb.z - na.z);
+  ADJACENCY[a].push({ to: b, weight });
+  ADJACENCY[b].push({ to: a, weight });
 }
 
-function getBlockedNodeSet(hazardRoom: HazardRoomId): Set<string> {
-  const blocked = new Set<string>([hazardRoom]);
-  if (hazardRoom === 'LIVING_ROOM') {
-    blocked.add('D_LC');
-    blocked.add('D_LK');
-    blocked.add('MAIN_EXIT');
-  } else if (hazardRoom === 'STUDY') {
-    blocked.add('D_BS');
-    blocked.add('D_SC');
-    blocked.add('NORTH_EXIT');
-  } else if (hazardRoom === 'KITCHEN') {
-    blocked.add('D_KC');
-    blocked.add('D_LK');
+function buildBlockedSet(hazards: HazardToggleId[]): Set<string> {
+  const blocked = new Set<string>();
+  for (const h of hazards) {
+    if (h === 'FOOD_COURT') {
+      blocked.add('FOOD_COURT');
+      blocked.add('D_FC');
+      blocked.add('D_WF');
+      blocked.add('D_FE');
+      blocked.add('NORTH_EXIT_APPROACH');
+      blocked.add('NORTH_EXIT');
+    } else if (h === 'NORTH_EXIT_APPROACH') {
+      blocked.add('NORTH_EXIT_APPROACH');
+      blocked.add('NORTH_EXIT');
+    } else if (h === 'EAST_RETAIL') {
+      blocked.add('EAST_RETAIL');
+      blocked.add('D_EC');
+      blocked.add('D_FE');
+      blocked.add('EAST_EXIT');
+    } else if (h === 'SERVICE_CORRIDOR') {
+      blocked.add('SERVICE_CORRIDOR');
+      blocked.add('D_SVC');
+      blocked.add('D_SV_S');
+      blocked.add('MAIN_EXIT');
+    }
   }
   return blocked;
 }
 
-/**
- * Deterministic Dijkstra shortest-path solver to the nearest unblocked exit.
- * Never relies on probabilistic or LLM-guessed paths.
- */
-function runDijkstra(startId: string, blocked: Set<string>): { path: string[]; distance: number; exitId: ExitId } | null {
-  const targetExits = (['MAIN_EXIT', 'NORTH_EXIT'] as ExitId[]).filter((id) => !blocked.has(id));
-  if (targetExits.length === 0 || blocked.has(startId)) return null;
+function runDijkstra(
+  startId: string,
+  blocked: Set<string>,
+  activeExits: ExitId[]
+): { path: string[]; distance: number; exitId: ExitId } | null {
+  if (activeExits.length === 0 || blocked.has(startId)) return null;
 
   const dist: Record<string, number> = {};
   const prev: Record<string, string | null> = {};
@@ -135,25 +161,21 @@ function runDijkstra(startId: string, blocked: Set<string>): { path: string[]; d
     if (bestId === null || bestDist === Infinity) break;
     unvisited.delete(bestId);
 
-    if (targetExits.includes(bestId as ExitId)) {
+    if (activeExits.includes(bestId as ExitId)) {
       const path: string[] = [];
       let curr: string | null = bestId;
       while (curr !== null) {
         path.unshift(curr);
         curr = prev[curr];
       }
-      return {
-        path,
-        distance: Number(bestDist.toFixed(1)),
-        exitId: bestId as ExitId,
-      };
+      return { path, distance: Number(bestDist.toFixed(1)), exitId: bestId as ExitId };
     }
 
     for (const edge of ADJACENCY[bestId]) {
       if (!unvisited.has(edge.to)) continue;
-      const candidate = bestDist + edge.weight;
-      if (candidate < dist[edge.to]) {
-        dist[edge.to] = candidate;
+      const cand = bestDist + edge.weight;
+      if (cand < dist[edge.to]) {
+        dist[edge.to] = cand;
         prev[edge.to] = bestId;
       }
     }
@@ -162,70 +184,70 @@ function runDijkstra(startId: string, blocked: Set<string>): { path: string[]; d
   return null;
 }
 
-const ORIGIN_CANDIDATES: Array<{ nodeId: string; originRoom: RoomId }> = [
-  { nodeId: 'BEDROOM', originRoom: 'BEDROOM' },
-  { nodeId: 'STUDY', originRoom: 'STUDY' },
-  { nodeId: 'LIVING_ROOM', originRoom: 'LIVING_ROOM' },
-  { nodeId: 'KITCHEN', originRoom: 'KITCHEN' },
-  { nodeId: 'CORRIDOR_W', originRoom: 'CORRIDOR' },
-  { nodeId: 'CORRIDOR_E', originRoom: 'CORRIDOR' },
+const ORIGIN_ZONES: Array<{ nodeId: string; zoneId: ZoneId; label: string }> = [
+  { nodeId: 'WEST_RETAIL', zoneId: 'WEST_RETAIL', label: 'WEST RETAIL' },
+  { nodeId: 'FOOD_COURT', zoneId: 'FOOD_COURT', label: 'FOOD COURT' },
+  { nodeId: 'EAST_RETAIL', zoneId: 'EAST_RETAIL', label: 'EAST RETAIL' },
+  { nodeId: 'CONCOURSE_W', zoneId: 'CENTRAL_CONCOURSE', label: 'CONCOURSE W' },
+  { nodeId: 'CONCOURSE_C', zoneId: 'CENTRAL_CONCOURSE', label: 'CONCOURSE' },
+  { nodeId: 'SERVICE_CORRIDOR', zoneId: 'SERVICE_CORRIDOR', label: 'SERVICE CORRIDOR' },
+  { nodeId: 'SECURITY_HUB', zoneId: 'SECURITY_HUB', label: 'SECURITY HUB' },
 ];
 
-export function solveEvacuationRoutes(hazardRoom: HazardRoomId): EvacuationSolution {
-  const blocked = getBlockedNodeSet(hazardRoom);
-  const allExits: ExitId[] = ['MAIN_EXIT', 'NORTH_EXIT'];
+export function solveEvacuationRoutes(activeHazards: HazardToggleId[]): EvacuationSolution {
+  const blocked = buildBlockedSet(activeHazards);
+  const allExits: ExitId[] = ['MAIN_EXIT', 'NORTH_EXIT', 'EAST_EXIT'];
   const activeExits = allExits.filter((e) => !blocked.has(e));
   const blockedExits = allExits.filter((e) => blocked.has(e));
+  const allExitsCompromised = activeExits.length === 0;
 
   const routes: ComputedRoute[] = [];
-
-  for (const candidate of ORIGIN_CANDIDATES) {
-    if (blocked.has(candidate.nodeId)) continue;
-    const result = runDijkstra(candidate.nodeId, blocked);
-    if (!result) continue;
-
-    // Avoid duplicating near-identical corridor overlay starting directly inside a corridor pass-through
-    routes.push({
-      originRoom: candidate.originRoom,
-      exitId: result.exitId,
-      nodeIds: result.path,
-      points: result.path.map((id) => [GRAPH_NODES[id].x, GRAPH_NODES[id].z]),
-      distanceMeters: result.distance,
-    });
+  if (!allExitsCompromised) {
+    for (const orig of ORIGIN_ZONES) {
+      if (blocked.has(orig.nodeId)) continue;
+      const res = runDijkstra(orig.nodeId, blocked, activeExits);
+      if (!res) continue;
+      routes.push({
+        originZone: orig.zoneId,
+        originLabel: orig.label,
+        exitId: res.exitId,
+        nodeIds: res.path,
+        points: res.path.map((id) => [GRAPH_NODES[id].x, GRAPH_NODES[id].z]),
+        distanceMeters: res.distance,
+      });
+    }
   }
 
   const distances = routes.map((r) => r.distanceMeters);
+  const shortestPathMeters = distances.length > 0 ? Math.min(...distances) : 0;
   const longestPathMeters = distances.length > 0 ? Math.max(...distances) : 0;
   const averagePathMeters =
     distances.length > 0
-      ? Number((distances.reduce((acc, v) => acc + v, 0) / distances.length).toFixed(1))
+      ? Number((distances.reduce((a, b) => a + b, 0) / distances.length).toFixed(1))
       : 0;
 
-  let recalculatedSummary = '';
-  if (hazardRoom === 'KITCHEN') {
-    recalculatedSummary = 'Kitchen isolated. Both exits remain clear; Corridor & Bedroom bias North, Living Room routes South.';
-  } else if (hazardRoom === 'LIVING_ROOM') {
-    recalculatedSummary = 'Living Room & Main Exit sealed. Kitchen, Corridor, and Bedroom reroute cleanly to North Exit via Study.';
+  let summary = '';
+  if (allExitsCompromised) {
+    summary =
+      'All three exit vectors are compromised. Deterministic solver halts egress dispatch and escalates immediately to Shelter-in-Place protocol.';
+  } else if (activeHazards.length === 0) {
+    summary = 'All 6 zones nominal. Occupants disperse evenly across Main, North, and East exits.';
   } else {
-    recalculatedSummary = 'Study & North Exit sealed. Bedroom, Corridor, and Kitchen reroute cleanly to Main Exit via Living Room.';
+    const exitList = activeExits.map((e) => e.replace('_EXIT', '')).join(' & ');
+    const blockedList = activeHazards.map((h) => h.replace(/_/g, ' ')).join(', ');
+    summary = `Sealed: ${blockedList}. Safe zones dynamically funnel to surviving ${exitList} exit${activeExits.length > 1 ? 's' : ''}.`;
   }
 
   return {
-    blockedRoom: hazardRoom,
+    activeHazards,
     blockedNodes: Array.from(blocked),
     activeExits,
     blockedExits,
+    allExitsCompromised,
     routes,
+    shortestPathMeters,
     longestPathMeters,
     averagePathMeters,
-    recalculatedSummary,
+    summary,
   };
 }
-
-export function getGraphNodeCoords(id: string): [number, number] | null {
-  const n = GRAPH_NODES[id];
-  return n ? [n.x, n.z] : null;
-}
-
-export const GRAPH_SNAPSHOT_EDGES = RAW_EDGES;
-export const GRAPH_SNAPSHOT_NODES = GRAPH_NODES;
